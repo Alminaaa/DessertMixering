@@ -214,6 +214,37 @@ MonoBehaviour:
   handleRange: 100
   deadZone: 0.1
   hideWhenIdle: 1
+--- !u!1 &99676723
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 99676724}
+  m_Layer: 0
+  m_Name: CustomerEntry
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &99676724
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 99676723}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -12.22, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &127609977
 GameObject:
   m_ObjectHideFlags: 0
@@ -1126,6 +1157,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 538680542}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &313455138
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 313455139}
+  m_Layer: 0
+  m_Name: QueueFront
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &313455139
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 313455138}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -1.2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 538680542}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &319064423
 GameObject:
   m_ObjectHideFlags: 0
@@ -1333,6 +1395,37 @@ MonoBehaviour:
   inventory: {fileID: 0}
   container: {fileID: 0}
   entryPrefab: {fileID: 1832193704869301069, guid: c96747a12a63c3f46ba4fc6b73bf977b, type: 3}
+--- !u!1 &473170361
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 473170362}
+  m_Layer: 0
+  m_Name: QueueFront
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &473170362
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 473170361}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -1.2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1998980134}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -1510,6 +1603,7 @@ GameObject:
   m_Component:
   - component: {fileID: 538680542}
   - component: {fileID: 538680541}
+  - component: {fileID: 538680543}
   m_Layer: 0
   m_Name: Counter_Sutlac
   m_TagString: Untagged
@@ -1561,8 +1655,37 @@ Transform:
   - {fileID: 288008116}
   - {fileID: 300940449}
   - {fileID: 153173141}
+  - {fileID: 313455139}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &538680543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 538680540}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43eb9c0b3008c4f4598958cee163d4ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerLine
+  customerPrefab: {fileID: 52500464673887257, guid: 80e75ea0886cbb346ae06be2adb78999, type: 3}
+  entryPoint: {fileID: 99676724}
+  pathPoints: []
+  queueFront: {fileID: 313455139}
+  queueSpacing: {x: 0, y: -0.8}
+  spawnIntervalMin: 4
+  spawnIntervalMax: 7
+  maxQueueLength: 5
+  spawnEnabled: 1
+  maxWaitWithoutDessert: 30
+  buyDelay: 0.3
+  itemVisualPrefab: {fileID: 7321433086803121192, guid: 2fe5d4f35867b4d418081beecb72297c, type: 3}
+  flyDuration: 0.25
+  flyingSortingOrder: 20
+  buySFX: {fileID: 0}
+  angrySFX: {fileID: 0}
 --- !u!1 &591596553
 GameObject:
   m_ObjectHideFlags: 0
@@ -5565,6 +5688,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1998980134}
   - component: {fileID: 1998980135}
+  - component: {fileID: 1998980136}
   m_Layer: 0
   m_Name: Counter_Puding
   m_TagString: Untagged
@@ -5589,6 +5713,7 @@ Transform:
   - {fileID: 643855102}
   - {fileID: 591596554}
   - {fileID: 1981758441}
+  - {fileID: 473170362}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1998980135
@@ -5618,6 +5743,34 @@ MonoBehaviour:
   countLabel: {fileID: 1122831380}
   dropSFX: {fileID: 0}
   saveId: counter_puding
+--- !u!114 &1998980136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1998980133}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43eb9c0b3008c4f4598958cee163d4ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerLine
+  customerPrefab: {fileID: 52500464673887257, guid: 80e75ea0886cbb346ae06be2adb78999, type: 3}
+  entryPoint: {fileID: 99676724}
+  pathPoints: []
+  queueFront: {fileID: 473170362}
+  queueSpacing: {x: 0, y: -0.8}
+  spawnIntervalMin: 4
+  spawnIntervalMax: 7
+  maxQueueLength: 5
+  spawnEnabled: 1
+  maxWaitWithoutDessert: 30
+  buyDelay: 0.3
+  itemVisualPrefab: {fileID: 7321433086803121192, guid: 2fe5d4f35867b4d418081beecb72297c, type: 3}
+  flyDuration: 0.25
+  flyingSortingOrder: 20
+  buySFX: {fileID: 0}
+  angrySFX: {fileID: 0}
 --- !u!1 &2034309520
 GameObject:
   m_ObjectHideFlags: 0
@@ -5878,3 +6031,4 @@ SceneRoots:
   - {fileID: 1641475719}
   - {fileID: 1998980134}
   - {fileID: 538680542}
+  - {fileID: 99676724}
