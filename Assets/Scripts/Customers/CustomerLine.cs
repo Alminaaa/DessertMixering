@@ -5,7 +5,7 @@ using UnityEngine;
 /// Brings customers to one counter and runs its queue:
 /// - spawns customers at the entry point every few seconds (while the queue is not full)
 /// - they walk along the path points and line up behind each other
-/// - the first one takes a dessert from the counter and leaves
+/// - the first one takes a dessert from the counter and goes to the cash desk to pay
 /// - while the counter is empty, waiting customers lose patience and leave angry
 ///
 /// Customers are not saved: after loading, new ones simply come again.
@@ -52,6 +52,10 @@ public class CustomerLine : MonoBehaviour
     [SerializeField, Min(0.05f)] private float flyDuration = 0.25f;
     [SerializeField] private int flyingSortingOrder = 20;
 
+    [Header("After Buying")]
+    [Tooltip("Where buyers go to pay. Empty = the first CashDesk in the scene. No cash desk = they leave directly.")]
+    [SerializeField] private CashDesk cashDesk;
+
     [SerializeField] private AudioClip buySFX;
     [SerializeField] private AudioClip angrySFX;
 
@@ -67,6 +71,9 @@ public class CustomerLine : MonoBehaviour
     private void Awake()
     {
         counter = GetComponent<CounterStand>();
+
+        if (cashDesk == null)
+            cashDesk = FindFirstObjectByType<CashDesk>();
 
         if (customerPrefab == null || entryPoint == null || queueFront == null)
             Debug.LogError($"[CustomerLine] {name}: Customer Prefab, Entry Point and Queue Front must be set.", this);
@@ -180,6 +187,7 @@ public class CustomerLine : MonoBehaviour
             return;
 
         ItemData item = counter.DessertItem;
+        front.GiveItem(item);
 
         // The dessert flies to the customer and appears above the head on arrival.
         ItemFlyer flyer = ItemFlyer.Spawn(itemVisualPrefab, item, from, front.transform, Vector3.up * 0.9f,
@@ -193,7 +201,18 @@ public class CustomerLine : MonoBehaviour
             front.ShowCarried(item);
 
         SoundPlayer.Play(buySFX, 1f, 0.1f);
-        SendAway(front, false);
+
+        if (cashDesk != null)
+        {
+            // Go and pay: this counter's line no longer manages the customer.
+            queue.Remove(front);
+            cashDesk.Enqueue(front);
+            RefreshSlots();
+        }
+        else
+        {
+            SendAway(front, false);
+        }
     }
 
     // ---------------------------------------------------------------- Queue

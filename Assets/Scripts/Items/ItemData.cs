@@ -26,6 +26,11 @@ public class ItemData : ScriptableObject
     [Tooltip("Lower numbers are shown higher in the HUD. Money = 0.")]
     public int hudOrder = 100;
 
+    [Header("Selling")]
+    [Tooltip("Base price a customer pays for one of these. Upgrades will multiply it later.")]
+    [Min(0)]
+    public int sellPrice = 10;
+
     private void OnValidate()
     {
         // Fill the id automatically from the file name if it is empty.

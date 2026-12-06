@@ -19,3 +19,4 @@ MonoBehaviour:
   takesInventorySpace: 1
   showInHud: 1
   hudOrder: 21
+  sellPrice: 15

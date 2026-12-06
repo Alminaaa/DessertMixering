@@ -1,0 +1,244 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// The cash desk. Customers who bought a dessert line up here and wait (they never get bored).
+/// While the player stands in the payment circle behind the desk, the first customer pays:
+/// a bar above the player's head fills, then money is added and the customer leaves happy.
+/// If the player steps out, the bar starts over.
+///
+/// The customer pays the dessert's CURRENT price (see GetPrice).
+///
+/// Put this on the root object of the cash desk.
+/// </summary>
+public class CashDesk : MonoBehaviour
+{
+    [Header("Money")]
+    [Tooltip("The money item (Money).")]
+    [SerializeField] private ItemData moneyItem;
+
+    [Header("Payment")]
+    [Tooltip("Seconds to take one payment.")]
+    [Min(0.05f)] public float paymentDuration = 0.5f;
+
+    [Header("References (zone auto-filled if empty)")]
+    [Tooltip("The payment circle behind the desk.")]
+    [SerializeField] private InteractionZone zone;
+
+    [Tooltip("Where the first customer in line stands (in front of the desk).")]
+    [SerializeField] private Transform queueFront;
+
+    [Tooltip("Distance from one queue spot to the next.")]
+    [SerializeField] private Vector2 queueSpacing = new Vector2(0f, -0.8f);
+
+    [Tooltip("Queue spots. Extra customers wait at the last spot.")]
+    [SerializeField, Min(1)] private int maxQueueSlots = 10;
+
+    [Tooltip("Where paid customers walk to and disappear (usually CustomerEntry).")]
+    [SerializeField] private Transform exitPoint;
+
+    [Tooltip("Optional corner points from the desk to the exit, in walking order.")]
+    [SerializeField] private List<Transform> exitPathPoints = new List<Transform>();
+
+    [Header("Visuals")]
+    [Tooltip("Small sprite prefab for the flying money (ItemVisual).")]
+    [SerializeField] private SpriteRenderer itemVisualPrefab;
+
+    [SerializeField, Min(0.05f)] private float flyDuration = 0.35f;
+    [SerializeField] private int flyingSortingOrder = 20;
+
+    [SerializeField] private AudioClip paySFX;
+
+    public IReadOnlyList<Customer> Queue => queue;
+
+    private float payTimer;
+    private bool showingBar;
+
+    private readonly List<Customer> queue = new List<Customer>();
+
+    private void Awake()
+    {
+        if (zone == null)
+            zone = GetComponentInChildren<InteractionZone>();
+
+        if (moneyItem == null || queueFront == null || exitPoint == null || zone == null)
+            Debug.LogError($"[CashDesk] {name}: Money Item, Queue Front, Exit Point and a payment zone are required.", this);
+    }
+
+    /// <summary>A customer with a dessert arrives to pay.</summary>
+    public void Enqueue(Customer customer)
+    {
+        if (customer == null || queue.Contains(customer))
+            return;
+
+        queue.Add(customer);
+        customer.JoinQueue(GetSlotPosition(queue.Count - 1));
+    }
+
+    /// <summary>
+    /// The price a customer pays for one dessert right now.
+    /// Price upgrades (Part 8) will be applied here.
+    /// </summary>
+    public static int GetPrice(ItemData item)
+    {
+        return item != null ? Mathf.Max(0, item.sellPrice) : 0;
+    }
+
+    private void Update()
+    {
+        CleanUpQueue();
+        UpdatePayment(Time.deltaTime);
+    }
+
+    private void UpdatePayment(float dt)
+    {
+        Customer front = queue.Count > 0 ? queue[0] : null;
+
+        bool canPay = front != null
+            && front.CurrentState == Customer.State.Waiting
+            && zone != null
+            && zone.IsPlayerInside;
+
+        if (!canPay)
+        {
+            // Player left (or nobody is waiting): the payment starts over.
+            payTimer = 0f;
+            HideBar();
+            return;
+        }
+
+        payTimer += dt;
+        ShowBar(payTimer / paymentDuration);
+
+        if (payTimer < paymentDuration)
+            return;
+
+        payTimer = 0f;
+        HideBar();
+        TakePayment(front);
+    }
+
+    private void TakePayment(Customer customer)
+    {
+        PlayerInventory player = zone.Player;
+        int amount = GetPrice(customer.CarriedItem);
+
+        // Money is added right away; the flying coin is only a visual.
+        if (player != null && moneyItem != null && amount > 0)
+        {
+            player.TryAdd(moneyItem, amount);
+
+            ItemFlyer.Spawn(itemVisualPrefab, moneyItem, customer.transform.position + Vector3.up * 0.8f,
+                player.transform, Vector3.up * 0.6f, flyDuration, 0.5f, flyingSortingOrder, 0.6f);
+        }
+
+        SoundPlayer.Play(paySFX, 1f, 0.1f);
+
+        queue.Remove(customer);
+        customer.Leave(BuildExitRoute(), false);
+        RefreshSlots();
+    }
+
+    // ---------------------------------------------------------------- Queue
+
+    private Vector3 GetSlotPosition(int index)
+    {
+        int slot = Mathf.Min(index, maxQueueSlots - 1);
+        return queueFront.position + (Vector3)(queueSpacing * slot);
+    }
+
+    private void RefreshSlots()
+    {
+        for (int i = 0; i < queue.Count; i++)
+            queue[i].MoveToSlot(GetSlotPosition(i));
+    }
+
+    private List<Vector3> BuildExitRoute()
+    {
+        List<Vector3> route = new List<Vector3>();
+
+        foreach (Transform point in exitPathPoints)
+        {
+            if (point != null)
+                route.Add(point.position);
+        }
+
+        route.Add(exitPoint.position);
+        return route;
+    }
+
+    private void CleanUpQueue()
+    {
+        bool removed = false;
+
+        for (int i = queue.Count - 1; i >= 0; i--)
+        {
+            if (queue[i] == null)
+            {
+                queue.RemoveAt(i);
+                removed = true;
+            }
+        }
+
+        if (removed)
+            RefreshSlots();
+    }
+
+    // ---------------------------------------------------------------- Bar above the player
+
+    private void ShowBar(float progress)
+    {
+        if (PlayerProgressBar.Instance == null)
+            return;
+
+        PlayerProgressBar.Instance.Show(this, progress);
+        showingBar = true;
+    }
+
+    private void HideBar()
+    {
+        if (!showingBar)
+            return;
+
+        showingBar = false;
+
+        if (PlayerProgressBar.Instance != null)
+            PlayerProgressBar.Instance.Hide(this);
+    }
+
+    private void OnDisable()
+    {
+        HideBar();
+    }
+
+#if UNITY_EDITOR
+    // Yellow = queue spots, cyan = path to the exit.
+    private void OnDrawGizmosSelected()
+    {
+        if (queueFront != null)
+        {
+            Gizmos.color = Color.yellow;
+            for (int i = 0; i < maxQueueSlots; i++)
+                Gizmos.DrawWireSphere(GetSlotPosition(i), 0.2f);
+        }
+
+        if (exitPoint == null)
+            return;
+
+        Gizmos.color = Color.cyan;
+        Vector3 previous = queueFront != null ? queueFront.position : transform.position;
+
+        foreach (Transform point in exitPathPoints)
+        {
+            if (point == null)
+                continue;
+
+            Gizmos.DrawLine(previous, point.position);
+            previous = point.position;
+        }
+
+        Gizmos.DrawLine(previous, exitPoint.position);
+        Gizmos.DrawWireSphere(exitPoint.position, 0.3f);
+    }
+#endif
+}

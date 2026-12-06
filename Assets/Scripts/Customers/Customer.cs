@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// One customer. Walks along a route given by its CustomerLine, waits in the queue,
-/// and leaves (happy with a dessert, or angry without one).
+/// buys a dessert, pays at the cash desk and leaves (or leaves angry without a dessert).
 ///
 /// Customers have no physics: they never push or block the player or each other.
 ///
@@ -102,6 +102,22 @@ public class Customer : MonoBehaviour
 
         if (angryIndicator != null)
             angryIndicator.SetActive(angry);
+    }
+
+    /// <summary>The customer now owns this dessert (set at the moment of buying).</summary>
+    public void GiveItem(ItemData item)
+    {
+        CarriedItem = item;
+    }
+
+    /// <summary>Leaves the current line and walks (running) to a spot in another line, e.g. the cash desk.</summary>
+    public void JoinQueue(Vector3 slot)
+    {
+        route.Clear();
+        route.Add(slot);
+        routeIndex = 0;
+        speed = runSpeed;
+        CurrentState = State.WalkingToQueue;
     }
 
     /// <summary>The bought dessert arrived: show it above the head.</summary>
