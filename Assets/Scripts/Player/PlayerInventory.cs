@@ -6,10 +6,11 @@ using UnityEngine;
 /// The player's items and currencies.
 /// Items with "takesInventorySpace" share one capacity (raw and cooked desserts).
 /// Money and special currencies are unlimited.
+/// Saved and loaded by the SaveManager.
 ///
 /// Put this on the root object of the Player.
 /// </summary>
-public class PlayerInventory : MonoBehaviour
+public class PlayerInventory : MonoBehaviour, ISaveable
 {
     [Serializable]
     public class StartingItem
@@ -21,7 +22,7 @@ public class PlayerInventory : MonoBehaviour
     [Tooltip("How many space-taking items the player can carry. The skill tree will raise it later.")]
     [SerializeField, Min(1)] private int capacity = 20;
 
-    [Tooltip("Given once when the game starts (e.g. starting money). The save system will replace this later.")]
+    [Tooltip("Given only when a NEW game starts (no save file yet), e.g. starting money.")]
     [SerializeField] private List<StartingItem> startingItems = new List<StartingItem>();
 
     /// <summary>The player's inventory. There is only one player.</summary>
@@ -66,6 +67,14 @@ public class PlayerInventory : MonoBehaviour
     }
 
     private void Start()
+    {
+        // With a SaveManager, it decides: new game (starting items) or loaded items.
+        // Without one (e.g. a test scene), simply give the starting items.
+        if (SaveManager.Instance == null)
+            GiveStartingItems();
+    }
+
+    private void GiveStartingItems()
     {
         foreach (StartingItem start in startingItems)
         {
@@ -182,6 +191,8 @@ public class PlayerInventory : MonoBehaviour
         else
             items[item] = newCount;
 
+        SaveManager.MarkDirty();
+
         if (item.takesInventorySpace)
         {
             UsedSpace += delta;
@@ -194,6 +205,61 @@ public class PlayerInventory : MonoBehaviour
         string sign = delta > 0 ? "+" : "";
         Debug.Log($"[Inventory] {sign}{delta} {item.displayName} (now {newCount}) | Space {UsedSpace}/{capacity}", this);
 #endif
+    }
+
+    // ---------------------------------------------------------------- Save / Load
+
+    public void OnNewGame()
+    {
+        GiveStartingItems();
+    }
+
+    public void WriteTo(SaveData data)
+    {
+        foreach (KeyValuePair<ItemData, int> pair in items)
+        {
+            if (pair.Key == null || pair.Value <= 0)
+                continue;
+
+            data.inventory.Add(new SaveData.ItemCount
+            {
+                id = pair.Key.id,
+                count = pair.Value
+            });
+        }
+    }
+
+    public void LoadFrom(SaveData data)
+    {
+        items.Clear();
+        UsedSpace = 0;
+        ReservedSpace = 0;
+
+        ItemDatabase database = SaveManager.Instance != null ? SaveManager.Instance.Items : null;
+        if (database == null || data.inventory == null)
+            return;
+
+        foreach (SaveData.ItemCount saved in data.inventory)
+        {
+            ItemData item = database.Find(saved.id);
+
+            if (item == null)
+            {
+                Debug.LogWarning($"[Inventory] Saved item '{saved.id}' is not in the Item Database and was skipped.", this);
+                continue;
+            }
+
+            if (saved.count <= 0)
+                continue;
+
+            items[item] = saved.count;
+
+            if (item.takesInventorySpace)
+                UsedSpace += saved.count;
+
+            // Lets the HUD show the loaded items. No capacity popup on load.
+            ItemChanged?.Invoke(item, saved.count, 0);
+        }
     }
 
     private void ReportFull(ItemData item)

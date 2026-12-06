@@ -1,0 +1,28 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>
+/// Everything that is written to the save file.
+/// Later parts add their own fields here (stands, unlocked areas, quests...).
+/// Only simple types and lists: this class is turned into JSON.
+/// </summary>
+[Serializable]
+public class SaveData
+{
+    /// <summary>Raise this when the save format changes, so old saves can be upgraded.</summary>
+    public const int CurrentVersion = 1;
+
+    public int version = CurrentVersion;
+
+    /// <summary>When the file was written (UTC, ISO format). Useful for offline earnings later.</summary>
+    public string savedAtUtc;
+
+    public List<ItemCount> inventory = new List<ItemCount>();
+
+    [Serializable]
+    public class ItemCount
+    {
+        public string id;
+        public int count;
+    }
+}
