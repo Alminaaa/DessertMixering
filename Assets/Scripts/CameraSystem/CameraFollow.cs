@@ -15,6 +15,9 @@ public class CameraFollow : MonoBehaviour
 
     private Vector3 velocity;
 
+    /// <summary>Where the camera wants to be right now (centered on the target).</summary>
+    public Vector3 DesiredPosition => target != null ? GetDesiredPosition() : transform.position;
+
     public void SetTarget(Transform newTarget, bool snap = true)
     {
         target = newTarget;

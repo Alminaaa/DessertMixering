@@ -32,6 +32,9 @@ public class PlayerMovement : MonoBehaviour
     /// <summary>When true, input is still read but does not move the player (used while jumping).</summary>
     public bool ControlLocked { get; set; }
 
+    /// <summary>When true, all movement input is ignored (camera focus, menus). The player slows to a stop.</summary>
+    public bool InputLocked { get; set; }
+
     /// <summary>Multiplies the base speed (e.g. 1.2 outside enemy areas). Set by other systems.</summary>
     public float SpeedMultiplier
     {
@@ -98,6 +101,9 @@ public class PlayerMovement : MonoBehaviour
 
     private Vector2 ReadInput()
     {
+        if (InputLocked)
+            return Vector2.zero;
+
         Vector2 input = joystick != null ? joystick.Direction : Vector2.zero;
 
 #if UNITY_EDITOR || UNITY_STANDALONE

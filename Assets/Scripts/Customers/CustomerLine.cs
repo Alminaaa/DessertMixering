@@ -53,7 +53,7 @@ public class CustomerLine : MonoBehaviour
     [SerializeField] private int flyingSortingOrder = 20;
 
     [Header("After Buying")]
-    [Tooltip("Where buyers go to pay. Empty = the first CashDesk in the scene. No cash desk = they leave directly.")]
+    [Tooltip("Where buyers go to pay. Empty = any open CashDesk in the scene. No open cash desk = they leave directly.")]
     [SerializeField] private CashDesk cashDesk;
 
     [SerializeField] private AudioClip buySFX;
@@ -71,9 +71,6 @@ public class CustomerLine : MonoBehaviour
     private void Awake()
     {
         counter = GetComponent<CounterStand>();
-
-        if (cashDesk == null)
-            cashDesk = FindFirstObjectByType<CashDesk>();
 
         if (customerPrefab == null || entryPoint == null || queueFront == null)
             Debug.LogError($"[CustomerLine] {name}: Customer Prefab, Entry Point and Queue Front must be set.", this);
@@ -202,17 +199,33 @@ public class CustomerLine : MonoBehaviour
 
         SoundPlayer.Play(buySFX, 1f, 0.1f);
 
-        if (cashDesk != null)
+        CashDesk desk = GetActiveCashDesk();
+
+        if (desk != null)
         {
             // Go and pay: this counter's line no longer manages the customer.
             queue.Remove(front);
-            cashDesk.Enqueue(front);
+            desk.Enqueue(front);
             RefreshSlots();
         }
         else
         {
             SendAway(front, false);
         }
+    }
+
+    /// <summary>
+    /// The cash desk buyers should go to, or null if there is none open yet.
+    /// Checked at every sale, because the desk can be unlocked during the game.
+    /// </summary>
+    private CashDesk GetActiveCashDesk()
+    {
+        if (cashDesk != null && cashDesk.isActiveAndEnabled)
+            return cashDesk;
+
+        // Not assigned (or still locked): use any open cash desk in the scene.
+        CashDesk found = FindFirstObjectByType<CashDesk>();
+        return found != null && found.isActiveAndEnabled ? found : null;
     }
 
     // ---------------------------------------------------------------- Queue

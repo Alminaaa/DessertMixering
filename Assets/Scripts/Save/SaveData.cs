@@ -23,6 +23,8 @@ public class SaveData
 
     public List<CounterState> counters = new List<CounterState>();
 
+    public List<UnlockZoneState> unlockZones = new List<UnlockZoneState>();
+
     [Serializable]
     public class ItemCount
     {
@@ -44,5 +46,13 @@ public class SaveData
     {
         public string id;
         public int stock;
+    }
+
+    [Serializable]
+    public class UnlockZoneState
+    {
+        public string id;
+        public int state;
+        public int paid;
     }
 }
