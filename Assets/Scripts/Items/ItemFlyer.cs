@@ -24,6 +24,7 @@ public class ItemFlyer : MonoBehaviour
     /// <summary>
     /// Creates a flying copy of visualPrefab that looks like the item.
     /// The target can move (e.g. the player): the item follows it.
+    /// Without a target (null), targetOffset is used as a fixed world position.
     /// </summary>
     public static ItemFlyer Spawn(SpriteRenderer visualPrefab, ItemData item, Vector3 from,
         Transform target, Vector3 targetOffset, float duration, float arcHeight,
@@ -43,7 +44,7 @@ public class ItemFlyer : MonoBehaviour
         flyer.target = target;
         flyer.targetOffset = targetOffset;
         flyer.startPosition = from;
-        flyer.lastTargetPosition = target != null ? target.position + targetOffset : from;
+        flyer.lastTargetPosition = target != null ? target.position + targetOffset : targetOffset;
         flyer.startScale = visual.transform.localScale;
         flyer.duration = Mathf.Max(0.01f, duration);
         flyer.arcHeight = arcHeight;

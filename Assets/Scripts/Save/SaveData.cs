@@ -21,6 +21,8 @@ public class SaveData
 
     public List<OvenState> ovens = new List<OvenState>();
 
+    public List<CounterState> counters = new List<CounterState>();
+
     [Serializable]
     public class ItemCount
     {
@@ -35,5 +37,12 @@ public class SaveData
         public int queued;
         public int cooked;
         public float progress;
+    }
+
+    [Serializable]
+    public class CounterState
+    {
+        public string id;
+        public int stock;
     }
 }
