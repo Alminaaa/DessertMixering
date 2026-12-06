@@ -15,6 +15,7 @@ MonoBehaviour:
   id: sutlac_raw
   displayName: Sutlac
   icon: {fileID: 0}
+  placeholderColor: {r: 0.98742133, g: 0.79329056, b: 0.70485735, a: 1}
   takesInventorySpace: 1
   showInHud: 1
   hudOrder: 11

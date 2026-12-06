@@ -14,6 +14,9 @@ public class ItemData : ScriptableObject
 
     public Sprite icon;
 
+    [Tooltip("Used when there is no icon yet: flying items and stacks are tinted with this color.")]
+    public Color placeholderColor = Color.white;
+
     [Tooltip("ON: uses inventory capacity (desserts). OFF: unlimited (money, special currencies).")]
     public bool takesInventorySpace = true;
 

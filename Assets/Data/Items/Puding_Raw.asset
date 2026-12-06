@@ -15,6 +15,7 @@ MonoBehaviour:
   id: puding_raw
   displayName: Puding
   icon: {fileID: 0}
+  placeholderColor: {r: 0.67295593, g: 0.29242003, b: 0, a: 1}
   takesInventorySpace: 1
   showInHud: 1
   hudOrder: 10

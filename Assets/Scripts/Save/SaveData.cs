@@ -19,10 +19,21 @@ public class SaveData
 
     public List<ItemCount> inventory = new List<ItemCount>();
 
+    public List<OvenState> ovens = new List<OvenState>();
+
     [Serializable]
     public class ItemCount
     {
         public string id;
         public int count;
+    }
+
+    [Serializable]
+    public class OvenState
+    {
+        public string id;
+        public int queued;
+        public int cooked;
+        public float progress;
     }
 }
