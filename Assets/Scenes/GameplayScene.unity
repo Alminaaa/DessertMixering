@@ -4830,6 +4830,10 @@ MonoBehaviour:
   upgradeSFX: {fileID: 0}
   upgradeVFX: {fileID: 8552749682071810380, guid: a3af35f9a7aece146a41e291208ff789, type: 3}
   upgradeVFXColor: {r: 1, g: 1, b: 1, a: 1}
+  thresholdSFX: {fileID: 0}
+  thresholdVFX: {fileID: 8552749682071810380, guid: a3af35f9a7aece146a41e291208ff789, type: 3}
+  thresholdVFXColor: {r: 1, g: 0.85974944, b: 0, a: 1}
+  thresholdVFXScale: 1.5
 --- !u!1 &1171568274
 GameObject:
   m_ObjectHideFlags: 0
@@ -6491,6 +6495,10 @@ MonoBehaviour:
   upgradeSFX: {fileID: 0}
   upgradeVFX: {fileID: 8552749682071810380, guid: a3af35f9a7aece146a41e291208ff789, type: 3}
   upgradeVFXColor: {r: 1, g: 1, b: 1, a: 1}
+  thresholdSFX: {fileID: 0}
+  thresholdVFX: {fileID: 8552749682071810380, guid: a3af35f9a7aece146a41e291208ff789, type: 3}
+  thresholdVFXColor: {r: 1, g: 0.85882354, b: 0, a: 1}
+  thresholdVFXScale: 1.5
 --- !u!1 &1845669013
 GameObject:
   m_ObjectHideFlags: 0

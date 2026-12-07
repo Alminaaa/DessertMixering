@@ -13,6 +13,12 @@ using UnityEngine;
 [RequireComponent(typeof(OvenStand))]
 public class StandUpgrade : MonoBehaviour
 {
+    public enum UpgradeType
+    {
+        ProductPrice,
+        BakingSpeed
+    }
+
     [Header("Upgrade Data")]
     [SerializeField] private StandUpgradeData data;
 
@@ -27,6 +33,14 @@ public class StandUpgrade : MonoBehaviour
     [SerializeField] private AudioClip upgradeSFX;
     [SerializeField] private ParticleSystem upgradeVFX;
     [SerializeField] private Color upgradeVFXColor = Color.white;
+
+    [Header("Threshold Effects (Optional)")]
+    [SerializeField] private AudioClip thresholdSFX;
+    [SerializeField] private ParticleSystem thresholdVFX;
+    [SerializeField] private Color thresholdVFXColor = Color.white;
+
+    [SerializeField, Min(0.1f)]
+    private float thresholdVFXScale = 1.5f;
 
     public StandUpgradeData Data => data;
 
@@ -121,11 +135,80 @@ public class StandUpgrade : MonoBehaviour
         }
     }
 
+    // ------------------------------------------------ Threshold properties
+
+    public int PriceThresholdInterval =>
+        data != null
+            ? Mathf.Max(1, data.priceThresholdInterval)
+            : 5;
+
+    public int BakingThresholdInterval =>
+        data != null
+            ? Mathf.Max(1, data.bakingThresholdInterval)
+            : 5;
+
+    public int PriceThresholdsReached =>
+        PriceLevel / PriceThresholdInterval;
+
+    public int BakingThresholdsReached =>
+        BakingLevel / BakingThresholdInterval;
+
+    public int NextPriceThresholdLevel =>
+        GetNextThresholdLevel(
+            PriceLevel,
+            MaxPriceLevel,
+            PriceThresholdInterval);
+
+    public int NextBakingThresholdLevel =>
+        GetNextThresholdLevel(
+            BakingLevel,
+            MaxBakingLevel,
+            BakingThresholdInterval);
+
+    public float PriceThresholdProgress01 =>
+        GetThresholdProgress(
+            PriceLevel,
+            MaxPriceLevel,
+            PriceThresholdInterval);
+
+    public float BakingThresholdProgress01 =>
+        GetThresholdProgress(
+            BakingLevel,
+            MaxBakingLevel,
+            BakingThresholdInterval);
+
+    public bool IsNextPriceUpgradeThreshold =>
+        !IsPriceMaxed &&
+        IsThresholdLevel(
+            PriceLevel + 1,
+            PriceThresholdInterval);
+
+    public bool IsNextBakingUpgradeThreshold =>
+        !IsBakingMaxed &&
+        IsThresholdLevel(
+            BakingLevel + 1,
+            BakingThresholdInterval);
+
+    // ------------------------------------------------ Events
+
     /// <summary>
     /// Fired after any successful stand upgrade.
-    /// Used by the upgrade UI and future quest system.
+    /// Used by the upgrade UI.
     /// </summary>
     public event Action Upgraded;
+
+    /// <summary>
+    /// Fired after a successful upgrade.
+    /// Provides the upgrade type and the new level.
+    /// Can be used by the future quest system.
+    /// </summary>
+    public event Action<UpgradeType, int> UpgradePurchased;
+
+    /// <summary>
+    /// Fired when a milestone level is reached.
+    /// Provides the upgrade type and the reached level.
+    /// </summary>
+    public event Action<UpgradeType, int> ThresholdReached;
 
     private OvenStand oven;
 
@@ -245,9 +328,10 @@ public class StandUpgrade : MonoBehaviour
 
         PriceLevel++;
 
-        PlayUpgradeEffects();
-
-        Upgraded?.Invoke();
+        NotifyUpgrade(
+            UpgradeType.ProductPrice,
+            PriceLevel,
+            PriceThresholdInterval);
 
 #if UNITY_EDITOR
         Debug.Log(
@@ -299,9 +383,6 @@ public class StandUpgrade : MonoBehaviour
 
     // ------------------------------------------------ Baking purchase
 
-    /// <summary>
-    /// Purchases the next baking speed upgrade.
-    /// </summary>
     public bool TryUpgradeBaking()
     {
         if (!CanUpgradeBaking())
@@ -320,9 +401,10 @@ public class StandUpgrade : MonoBehaviour
 
         ApplyBakingUpgrade();
 
-        PlayUpgradeEffects();
-
-        Upgraded?.Invoke();
+        NotifyUpgrade(
+            UpgradeType.BakingSpeed,
+            BakingLevel,
+            BakingThresholdInterval);
 
 #if UNITY_EDITOR
         Debug.Log(
@@ -335,16 +417,120 @@ public class StandUpgrade : MonoBehaviour
         return true;
     }
 
-    /// <summary>
-    /// Applies the current upgrade level to the oven.
-    /// The oven preserves its own baking progress.
-    /// </summary>
     private void ApplyBakingUpgrade()
     {
         if (oven == null)
             return;
 
         oven.SetBakeTime(CurrentBakeTime);
+    }
+
+    // ------------------------------------------------ Threshold logic
+
+    private static bool IsThresholdLevel(
+        int level,
+        int interval)
+    {
+        return level > 0 &&
+               level % Mathf.Max(1, interval) == 0;
+    }
+
+    /// <summary>
+    /// Returns the next milestone level.
+    /// Returns 0 if no further milestone exists.
+    /// </summary>
+    private static int GetNextThresholdLevel(
+        int currentLevel,
+        int maxLevel,
+        int interval)
+    {
+        interval = Mathf.Max(1, interval);
+
+        if (currentLevel >= maxLevel)
+            return 0;
+
+        int nextLevel =
+            ((currentLevel / interval) + 1) * interval;
+
+        return nextLevel <= maxLevel
+            ? nextLevel
+            : 0;
+    }
+
+    /// <summary>
+    /// Returns progress toward the next milestone.
+    /// Resets after a milestone unless max level is reached.
+    /// </summary>
+    private static float GetThresholdProgress(
+        int currentLevel,
+        int maxLevel,
+        int interval)
+    {
+        interval = Mathf.Max(1, interval);
+
+        if (maxLevel <= 0)
+            return 0f;
+
+        if (currentLevel >= maxLevel)
+            return 1f;
+
+        int previousThreshold =
+            (currentLevel / interval) * interval;
+
+        int targetLevel = Mathf.Min(
+            previousThreshold + interval,
+            maxLevel);
+
+        int requiredLevels =
+            targetLevel - previousThreshold;
+
+        if (requiredLevels <= 0)
+            return 1f;
+
+        int completedLevels =
+            currentLevel - previousThreshold;
+
+        return Mathf.Clamp01(
+            (float)completedLevels / requiredLevels);
+    }
+
+    /// <summary>
+    /// Handles feedback and events after a successful upgrade.
+    /// Threshold values are already included in the data asset.
+    /// No additional stat multiplier is applied here.
+    /// </summary>
+    private void NotifyUpgrade(
+        UpgradeType type,
+        int newLevel,
+        int thresholdInterval)
+    {
+        bool reachedThreshold =
+            IsThresholdLevel(
+                newLevel,
+                thresholdInterval);
+
+        if (reachedThreshold)
+        {
+            PlayThresholdEffects();
+
+            ThresholdReached?.Invoke(type, newLevel);
+
+#if UNITY_EDITOR
+            Debug.Log(
+                $"[StandUpgrade] {name} | " +
+                $"THRESHOLD REACHED! | " +
+                $"{type} | Level {newLevel}",
+                this);
+#endif
+        }
+        else
+        {
+            PlayUpgradeEffects();
+        }
+
+        UpgradePurchased?.Invoke(type, newLevel);
+
+        Upgraded?.Invoke();
     }
 
     // ------------------------------------------------ Product lookup
@@ -378,6 +564,29 @@ public class StandUpgrade : MonoBehaviour
             upgradeVFX,
             transform.position,
             upgradeVFXColor);
+    }
+
+    private void PlayThresholdEffects()
+    {
+        AudioClip sound = thresholdSFX != null
+            ? thresholdSFX
+            : upgradeSFX;
+
+        ParticleSystem effect = thresholdVFX != null
+            ? thresholdVFX
+            : upgradeVFX;
+
+        Color color = thresholdVFX != null
+            ? thresholdVFXColor
+            : upgradeVFXColor;
+
+        SoundPlayer.Play(sound);
+
+        VfxSpawner.Spawn(
+            effect,
+            transform.position,
+            color,
+            thresholdVFXScale);
     }
 
     // ------------------------------------------------ Editor testing
@@ -439,7 +648,17 @@ public class StandUpgrade : MonoBehaviour
             $"Current Bake Time: {CurrentBakeTime:F2}s\n" +
             $"Next Bake Time: {NextBakeTime:F2}s\n" +
             $"Next Cost: {NextBakingUpgradeCost}\n" +
-            $"Can Upgrade Baking: {CanUpgradeBaking()}",
+            $"Can Upgrade Baking: {CanUpgradeBaking()}\n" +
+
+            $"--- THRESHOLDS ---\n" +
+            $"Price Thresholds Reached: {PriceThresholdsReached}\n" +
+            $"Baking Thresholds Reached: {BakingThresholdsReached}\n" +
+            $"Next Price Threshold: {NextPriceThresholdLevel}\n" +
+            $"Next Baking Threshold: {NextBakingThresholdLevel}\n" +
+            $"Price Progress: {PriceThresholdProgress01:P0}\n" +
+            $"Baking Progress: {BakingThresholdProgress01:P0}\n" +
+            $"Next Price Is Threshold: {IsNextPriceUpgradeThreshold}\n" +
+            $"Next Baking Is Threshold: {IsNextBakingUpgradeThreshold}",
             this);
     }
 
