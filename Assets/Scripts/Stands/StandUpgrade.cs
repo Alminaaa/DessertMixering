@@ -1,5 +1,4 @@
 
-
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -30,7 +29,10 @@ public class StandUpgrade : MonoBehaviour
     [SerializeField] private Color upgradeVFXColor = Color.white;
 
     public StandUpgradeData Data => data;
+
     public ItemData ProductItem => productItem;
+
+    // ------------------------------------------------ Price properties
 
     public int PriceLevel { get; private set; }
 
@@ -76,11 +78,56 @@ public class StandUpgrade : MonoBehaviour
         }
     }
 
+    // ------------------------------------------------ Baking properties
+
+    public int BakingLevel { get; private set; }
+
+    public int MaxBakingLevel =>
+        data != null ? data.MaxBakingLevel : 0;
+
+    public bool IsBakingMaxed =>
+        BakingLevel >= MaxBakingLevel;
+
+    public float BaseBakeTime { get; private set; }
+
+    public float CurrentBakeTime =>
+        data != null
+            ? data.GetBakeTime(BakingLevel, BaseBakeTime)
+            : BaseBakeTime;
+
+    public float NextBakeTime
+    {
+        get
+        {
+            StandUpgradeData.BakingUpgradeLevel next =
+                GetNextBakingUpgrade();
+
+            return next != null
+                ? Mathf.Max(0.1f, next.bakeTime)
+                : CurrentBakeTime;
+        }
+    }
+
+    public int NextBakingUpgradeCost
+    {
+        get
+        {
+            StandUpgradeData.BakingUpgradeLevel next =
+                GetNextBakingUpgrade();
+
+            return next != null
+                ? Mathf.Max(0, next.cost)
+                : 0;
+        }
+    }
+
     /// <summary>
-    /// Fired after a successful upgrade.
+    /// Fired after any successful stand upgrade.
     /// Used by the upgrade UI and future quest system.
     /// </summary>
     public event Action Upgraded;
+
+    private OvenStand oven;
 
     private static readonly List<StandUpgrade> activeStands =
         new List<StandUpgrade>();
@@ -94,20 +141,32 @@ public class StandUpgrade : MonoBehaviour
 
     private void Awake()
     {
+        oven = GetComponent<OvenStand>();
+
+        // Capture the original baking time only once.
+        BaseBakeTime = Mathf.Max(
+            0.1f, oven.bakeTimePerItem);
+
         if (data == null)
+        {
             Debug.LogError(
                 $"[StandUpgrade] {name}: Upgrade Data is missing.",
                 this);
+        }
 
         if (productItem == null)
+        {
             Debug.LogError(
                 $"[StandUpgrade] {name}: Product Item is missing.",
                 this);
+        }
 
         if (moneyItem == null)
+        {
             Debug.LogError(
                 $"[StandUpgrade] {name}: Money Item is missing.",
                 this);
+        }
     }
 
     private void OnEnable()
@@ -123,6 +182,7 @@ public class StandUpgrade : MonoBehaviour
                     $"[StandUpgrade] Multiple active stands use " +
                     $"the same product: {productItem.displayName}.",
                     this);
+
                 break;
             }
         }
@@ -167,12 +227,8 @@ public class StandUpgrade : MonoBehaviour
                inventory.Has(moneyItem, next.cost);
     }
 
-    // ------------------------------------------------ Purchase
+    // ------------------------------------------------ Price purchase
 
-    /// <summary>
-    /// Purchases the next product price upgrade.
-    /// Returns false if the upgrade cannot be purchased.
-    /// </summary>
     public bool TryUpgradePrice()
     {
         if (!CanUpgradePrice())
@@ -183,7 +239,6 @@ public class StandUpgrade : MonoBehaviour
 
         PlayerInventory inventory = PlayerInventory.Instance;
 
-        // Free upgrades do not need an inventory transaction.
         if (next.cost > 0 &&
             !inventory.TryRemove(moneyItem, next.cost))
             return false;
@@ -205,11 +260,95 @@ public class StandUpgrade : MonoBehaviour
         return true;
     }
 
-    // ------------------------------------------------ Product lookup
+    // ------------------------------------------------ Baking queries
+
+    public StandUpgradeData.BakingUpgradeLevel GetNextBakingUpgrade()
+    {
+        return data != null
+            ? data.GetNextBakingUpgrade(BakingLevel)
+            : null;
+    }
+
+    public bool CanUpgradeBaking()
+    {
+        if (!isActiveAndEnabled ||
+            oven == null ||
+            moneyItem == null)
+            return false;
+
+        StandUpgradeData.BakingUpgradeLevel next =
+            GetNextBakingUpgrade();
+
+        if (next == null ||
+            next.cost < 0 ||
+            next.bakeTime < 0.1f)
+            return false;
+
+        // A speed upgrade must not make the oven slower.
+        if (next.bakeTime >= CurrentBakeTime)
+            return false;
+
+        PlayerInventory inventory = PlayerInventory.Instance;
+
+        if (inventory == null)
+            return false;
+
+        return next.cost == 0 ||
+               inventory.Has(moneyItem, next.cost);
+    }
+
+    // ------------------------------------------------ Baking purchase
 
     /// <summary>
-    /// Finds the active upgrade component for this product.
+    /// Purchases the next baking speed upgrade.
     /// </summary>
+    public bool TryUpgradeBaking()
+    {
+        if (!CanUpgradeBaking())
+            return false;
+
+        StandUpgradeData.BakingUpgradeLevel next =
+            GetNextBakingUpgrade();
+
+        PlayerInventory inventory = PlayerInventory.Instance;
+
+        if (next.cost > 0 &&
+            !inventory.TryRemove(moneyItem, next.cost))
+            return false;
+
+        BakingLevel++;
+
+        ApplyBakingUpgrade();
+
+        PlayUpgradeEffects();
+
+        Upgraded?.Invoke();
+
+#if UNITY_EDITOR
+        Debug.Log(
+            $"[StandUpgrade] {name} | " +
+            $"Baking Level: {BakingLevel}/{MaxBakingLevel} | " +
+            $"New Bake Time: {CurrentBakeTime:F2}s",
+            this);
+#endif
+
+        return true;
+    }
+
+    /// <summary>
+    /// Applies the current upgrade level to the oven.
+    /// The oven preserves its own baking progress.
+    /// </summary>
+    private void ApplyBakingUpgrade()
+    {
+        if (oven == null)
+            return;
+
+        oven.SetBakeTime(CurrentBakeTime);
+    }
+
+    // ------------------------------------------------ Product lookup
+
     public static StandUpgrade FindForProduct(ItemData item)
     {
         if (item == null)
@@ -244,6 +383,7 @@ public class StandUpgrade : MonoBehaviour
     // ------------------------------------------------ Editor testing
 
 #if UNITY_EDITOR
+
     [ContextMenu("Test / Upgrade Product Price")]
     private void TestUpgradePrice()
     {
@@ -260,6 +400,22 @@ public class StandUpgrade : MonoBehaviour
         }
     }
 
+    [ContextMenu("Test / Upgrade Baking Speed")]
+    private void TestUpgradeBaking()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        if (!TryUpgradeBaking())
+        {
+            Debug.LogWarning(
+                $"[StandUpgrade] {name}: " +
+                "Baking upgrade could not be purchased. " +
+                "Check money, references, bake time and max level.",
+                this);
+        }
+    }
+
     [ContextMenu("Test / Show Upgrade Info")]
     private void TestShowUpgradeInfo()
     {
@@ -268,13 +424,24 @@ public class StandUpgrade : MonoBehaviour
 
         Debug.Log(
             $"[StandUpgrade] {name}\n" +
+
+            $"--- PRODUCT PRICE ---\n" +
             $"Price Level: {PriceLevel}/{MaxPriceLevel}\n" +
             $"Base Price: {BaseSellPrice}\n" +
             $"Current Price: {CurrentSellPrice}\n" +
             $"Next Price: {NextSellPrice}\n" +
             $"Next Cost: {NextPriceUpgradeCost}\n" +
-            $"Can Upgrade: {CanUpgradePrice()}",
+            $"Can Upgrade Price: {CanUpgradePrice()}\n" +
+
+            $"--- BAKING SPEED ---\n" +
+            $"Baking Level: {BakingLevel}/{MaxBakingLevel}\n" +
+            $"Base Bake Time: {BaseBakeTime:F2}s\n" +
+            $"Current Bake Time: {CurrentBakeTime:F2}s\n" +
+            $"Next Bake Time: {NextBakeTime:F2}s\n" +
+            $"Next Cost: {NextBakingUpgradeCost}\n" +
+            $"Can Upgrade Baking: {CanUpgradeBaking()}",
             this);
     }
+
 #endif
 }
