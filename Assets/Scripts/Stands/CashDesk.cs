@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -29,7 +30,8 @@ public class CashDesk : MonoBehaviour
     [SerializeField] private Transform queueFront;
 
     [Tooltip("Distance from one queue spot to the next.")]
-    [SerializeField] private Vector2 queueSpacing = new Vector2(0f, -0.8f);
+    [SerializeField] private Vector2 queueSpacing =
+        new Vector2(0f, -0.8f);
 
     [Tooltip("Queue spots. Extra customers wait at the last spot.")]
     [SerializeField, Min(1)] private int maxQueueSlots = 10;
@@ -38,7 +40,8 @@ public class CashDesk : MonoBehaviour
     [SerializeField] private Transform exitPoint;
 
     [Tooltip("Optional corner points from the desk to the exit, in walking order.")]
-    [SerializeField] private List<Transform> exitPathPoints = new List<Transform>();
+    [SerializeField] private List<Transform> exitPathPoints =
+        new List<Transform>();
 
     [Header("Visuals")]
     [Tooltip("Small sprite prefab for the flying money (ItemVisual).")]
@@ -54,18 +57,29 @@ public class CashDesk : MonoBehaviour
     private float payTimer;
     private bool showingBar;
 
-    private readonly List<Customer> queue = new List<Customer>();
+    private readonly List<Customer> queue =
+        new List<Customer>();
 
     private void Awake()
     {
         if (zone == null)
             zone = GetComponentInChildren<InteractionZone>();
 
-        if (moneyItem == null || queueFront == null || exitPoint == null || zone == null)
-            Debug.LogError($"[CashDesk] {name}: Money Item, Queue Front, Exit Point and a payment zone are required.", this);
+        if (moneyItem == null ||
+            queueFront == null ||
+            exitPoint == null ||
+            zone == null)
+        {
+            Debug.LogError(
+                $"[CashDesk] {name}: Money Item, Queue Front, " +
+                "Exit Point and a payment zone are required.",
+                this);
+        }
     }
 
-    /// <summary>A customer with a dessert arrives to pay.</summary>
+    /// <summary>
+    /// A customer with a dessert arrives to pay.
+    /// </summary>
     public void Enqueue(Customer customer)
     {
         if (customer == null || queue.Contains(customer))
@@ -77,11 +91,21 @@ public class CashDesk : MonoBehaviour
 
     /// <summary>
     /// The price a customer pays for one dessert right now.
-    /// Price upgrades (Part 8) will be applied here.
+    /// Uses stand upgrades when available.
+    /// Otherwise uses the original ItemData selling price.
     /// </summary>
     public static int GetPrice(ItemData item)
     {
-        return item != null ? Mathf.Max(0, item.sellPrice) : 0;
+        if (item == null)
+            return 0;
+
+        StandUpgrade upgrade =
+            StandUpgrade.FindForProduct(item);
+
+        if (upgrade != null)
+            return upgrade.CurrentSellPrice;
+
+        return Mathf.Max(0, item.sellPrice);
     }
 
     private void Update()
@@ -128,8 +152,16 @@ public class CashDesk : MonoBehaviour
         {
             player.TryAdd(moneyItem, amount);
 
-            ItemFlyer.Spawn(itemVisualPrefab, moneyItem, customer.transform.position + Vector3.up * 0.8f,
-                player.transform, Vector3.up * 0.6f, flyDuration, 0.5f, flyingSortingOrder, 0.6f);
+            ItemFlyer.Spawn(
+                itemVisualPrefab,
+                moneyItem,
+                customer.transform.position + Vector3.up * 0.8f,
+                player.transform,
+                Vector3.up * 0.6f,
+                flyDuration,
+                0.5f,
+                flyingSortingOrder,
+                0.6f);
         }
 
         SoundPlayer.Play(paySFX, 1f, 0.1f);
@@ -139,12 +171,14 @@ public class CashDesk : MonoBehaviour
         RefreshSlots();
     }
 
-    // ---------------------------------------------------------------- Queue
+    // ------------------------------------------------ Queue
 
     private Vector3 GetSlotPosition(int index)
     {
         int slot = Mathf.Min(index, maxQueueSlots - 1);
-        return queueFront.position + (Vector3)(queueSpacing * slot);
+
+        return queueFront.position +
+               (Vector3)(queueSpacing * slot);
     }
 
     private void RefreshSlots()
@@ -164,6 +198,7 @@ public class CashDesk : MonoBehaviour
         }
 
         route.Add(exitPoint.position);
+
         return route;
     }
 
@@ -184,7 +219,7 @@ public class CashDesk : MonoBehaviour
             RefreshSlots();
     }
 
-    // ---------------------------------------------------------------- Bar above the player
+    // ------------------------------------------------ Bar above the player
 
     private void ShowBar(float progress)
     {
@@ -218,15 +253,20 @@ public class CashDesk : MonoBehaviour
         if (queueFront != null)
         {
             Gizmos.color = Color.yellow;
+
             for (int i = 0; i < maxQueueSlots; i++)
-                Gizmos.DrawWireSphere(GetSlotPosition(i), 0.2f);
+                Gizmos.DrawWireSphere(
+                    GetSlotPosition(i), 0.2f);
         }
 
         if (exitPoint == null)
             return;
 
         Gizmos.color = Color.cyan;
-        Vector3 previous = queueFront != null ? queueFront.position : transform.position;
+
+        Vector3 previous = queueFront != null
+            ? queueFront.position
+            : transform.position;
 
         foreach (Transform point in exitPathPoints)
         {

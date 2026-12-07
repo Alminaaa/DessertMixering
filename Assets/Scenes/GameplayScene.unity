@@ -1059,7 +1059,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SaveManager
   itemDatabase: {fileID: 11400000, guid: 99df4a3659c15e74383fa24e5850cfee, type: 2}
   autoSaveInterval: 5
-  useSaveInEditor: 1
+  useSaveInEditor: 0
 --- !u!4 &193060499
 Transform:
   m_ObjectHideFlags: 0
@@ -4751,6 +4751,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1154503852}
   - component: {fileID: 1154503853}
+  - component: {fileID: 1154503854}
   m_Layer: 0
   m_Name: Oven_Puding
   m_TagString: Untagged
@@ -4811,6 +4812,24 @@ MonoBehaviour:
   pickupSFX: {fileID: 0}
   bakedSFX: {fileID: 0}
   saveId: oven_puding
+--- !u!114 &1154503854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1154503851}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db2a8e01cc1a3ef4abf63a5576868589, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StandUpgrade
+  data: {fileID: 11400000, guid: 4bfcef353c0dbdb4b9962576e780e4a2, type: 2}
+  productItem: {fileID: 11400000, guid: 8414a53eb51bfb64e8d2639aa0d12c79, type: 2}
+  moneyItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
+  upgradeSFX: {fileID: 0}
+  upgradeVFX: {fileID: 8552749682071810380, guid: a3af35f9a7aece146a41e291208ff789, type: 3}
+  upgradeVFXColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1 &1171568274
 GameObject:
   m_ObjectHideFlags: 0
@@ -6393,6 +6412,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1641475719}
   - component: {fileID: 1641475718}
+  - component: {fileID: 1641475720}
   m_Layer: 0
   m_Name: Oven_Sutlac
   m_TagString: Untagged
@@ -6453,6 +6473,24 @@ Transform:
   - {fileID: 1366247626}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1641475720
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1641475717}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db2a8e01cc1a3ef4abf63a5576868589, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StandUpgrade
+  data: {fileID: 11400000, guid: c74a9452fdd6cce45b1f157ccc4bb14b, type: 2}
+  productItem: {fileID: 11400000, guid: 4cef168f2abb83742bd2e580c8497644, type: 2}
+  moneyItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
+  upgradeSFX: {fileID: 0}
+  upgradeVFX: {fileID: 8552749682071810380, guid: a3af35f9a7aece146a41e291208ff789, type: 3}
+  upgradeVFXColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1 &1845669013
 GameObject:
   m_ObjectHideFlags: 0

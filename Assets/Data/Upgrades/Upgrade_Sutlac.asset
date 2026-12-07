@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79cdbf8760e22ac438c30a0408ec6ec0, type: 3}
+  m_Name: Upgrade_Sutlac
+  m_EditorClassIdentifier: Assembly-CSharp::StandUpgradeData
+  standName: Sutlac Oven
+  standIcon: {fileID: 0}
+  priceLevels:
+  - cost: 75
+    sellPrice: 18
+  - cost: 100
+    sellPrice: 21
+  - cost: 150
+    sellPrice: 24
+  - cost: 200
+    sellPrice: 27
+  - cost: 300
+    sellPrice: 35
+  bakingLevels:
+  - cost: 75
+    bakeTime: 1.9
+  - cost: 100
+    bakeTime: 1.8
+  - cost: 150
+    bakeTime: 1.7
+  - cost: 200
+    bakeTime: 1.6
+  - cost: 300
+    bakeTime: 1.3
+  profitLevels: []
+  priceThresholdInterval: 5
+  bakingThresholdInterval: 5
