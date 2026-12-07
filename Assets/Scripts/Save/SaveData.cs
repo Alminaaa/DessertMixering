@@ -1,29 +1,35 @@
+
 using System;
 using System.Collections.Generic;
 
 /// <summary>
 /// Everything that is written to the save file.
-/// Later parts add their own fields here (stands, unlocked areas, quests...).
 /// Only simple types and lists: this class is turned into JSON.
 /// </summary>
 [Serializable]
 public class SaveData
 {
-    /// <summary>Raise this when the save format changes, so old saves can be upgraded.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public int version = CurrentVersion;
 
-    /// <summary>When the file was written (UTC, ISO format). Useful for offline earnings later.</summary>
     public string savedAtUtc;
 
-    public List<ItemCount> inventory = new List<ItemCount>();
+    public List<ItemCount> inventory =
+        new List<ItemCount>();
 
-    public List<OvenState> ovens = new List<OvenState>();
+    public List<OvenState> ovens =
+        new List<OvenState>();
 
-    public List<CounterState> counters = new List<CounterState>();
+    public List<CounterState> counters =
+        new List<CounterState>();
 
-    public List<UnlockZoneState> unlockZones = new List<UnlockZoneState>();
+    public List<UnlockZoneState> unlockZones =
+        new List<UnlockZoneState>();
+
+    // NEW: Stand upgrade progress.
+    public List<StandUpgradeState> standUpgrades =
+        new List<StandUpgradeState>();
 
     [Serializable]
     public class ItemCount
@@ -38,7 +44,13 @@ public class SaveData
         public string id;
         public int queued;
         public int cooked;
+
+        // Legacy progress in seconds.
         public float progress;
+
+        // NEW: Progress independent of baking duration.
+        public bool hasNormalizedProgress;
+        public float normalizedProgress;
     }
 
     [Serializable]
@@ -54,5 +66,16 @@ public class SaveData
         public string id;
         public int state;
         public int paid;
+    }
+
+    // NEW: Runtime upgrade levels for one stand.
+    [Serializable]
+    public class StandUpgradeState
+    {
+        public string id;
+
+        public int priceLevel;
+        public int bakingLevel;
+        public int profitLevel;
     }
 }

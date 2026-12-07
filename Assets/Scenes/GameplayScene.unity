@@ -1059,7 +1059,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SaveManager
   itemDatabase: {fileID: 11400000, guid: 99df4a3659c15e74383fa24e5850cfee, type: 2}
   autoSaveInterval: 5
-  useSaveInEditor: 0
+  useSaveInEditor: 1
 --- !u!4 &193060499
 Transform:
   m_ObjectHideFlags: 0

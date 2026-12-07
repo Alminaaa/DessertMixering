@@ -6,12 +6,12 @@ using UnityEngine;
 /// <summary>
 /// Manages the purchased upgrades of one oven stand.
 /// Static configuration comes from StandUpgradeData.
-/// Runtime upgrade levels are kept separately for each stand.
+/// Runtime levels are saved through ISaveable.
 ///
 /// Put this on the root object of the oven stand.
 /// </summary>
 [RequireComponent(typeof(OvenStand))]
-public class StandUpgrade : MonoBehaviour
+public class StandUpgrade : MonoBehaviour, ISaveable
 {
     public enum UpgradeType
     {
@@ -46,6 +46,18 @@ public class StandUpgrade : MonoBehaviour
     public StandUpgradeData Data => data;
     public ItemData ProductItem => productItem;
 
+    public string SaveId
+    {
+        get
+        {
+            EnsureInitialized();
+
+            return oven != null
+                ? oven.SaveId
+                : string.Empty;
+        }
+    }
+
     // ------------------------------------------------ Price properties
 
     public int PriceLevel { get; private set; }
@@ -61,19 +73,11 @@ public class StandUpgrade : MonoBehaviour
             ? Mathf.Max(0, productItem.sellPrice)
             : 0;
 
-    /// <summary>
-    /// Product price after normal price upgrades,
-    /// without the permanent profit multiplier.
-    /// </summary>
     public int UpgradedProductPrice =>
         data != null
             ? data.GetSellPrice(PriceLevel, BaseSellPrice)
             : BaseSellPrice;
 
-    /// <summary>
-    /// Final selling price, including permanent profit upgrades.
-    /// Used by CashDesk.GetPrice().
-    /// </summary>
     public int CurrentSellPrice =>
         CalculateFinalPrice(
             UpgradedProductPrice,
@@ -117,7 +121,17 @@ public class StandUpgrade : MonoBehaviour
     public bool IsBakingMaxed =>
         BakingLevel >= MaxBakingLevel;
 
-    public float BaseBakeTime { get; private set; }
+    public float BaseBakeTime
+    {
+        get
+        {
+            EnsureInitialized();
+
+            return oven != null
+                ? oven.BaseBakeTime
+                : 2f;
+        }
+    }
 
     public float CurrentBakeTime =>
         data != null
@@ -160,9 +174,6 @@ public class StandUpgrade : MonoBehaviour
     public bool IsProfitMaxed =>
         ProfitLevel >= MaxProfitLevel;
 
-    /// <summary>
-    /// Total permanent multiplier, never stacked repeatedly.
-    /// </summary>
     public float CurrentProfitMultiplier =>
         data != null
             ? data.GetProfitMultiplier(ProfitLevel)
@@ -207,10 +218,6 @@ public class StandUpgrade : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Final selling price after purchasing the next profit upgrade.
-    /// Used by the upgrade UI.
-    /// </summary>
     public int NextProfitSellPrice =>
         CalculateFinalPrice(
             UpgradedProductPrice,
@@ -272,21 +279,10 @@ public class StandUpgrade : MonoBehaviour
 
     // ------------------------------------------------ Events
 
-    /// <summary>
-    /// Fired after any successful stand upgrade.
-    /// Used by the upgrade UI.
-    /// </summary>
     public event Action Upgraded;
 
-    /// <summary>
-    /// Provides the upgrade type and the purchased level.
-    /// Used by the future quest system.
-    /// </summary>
     public event Action<UpgradeType, int> UpgradePurchased;
 
-    /// <summary>
-    /// Fired when a price or baking milestone is reached.
-    /// </summary>
     public event Action<UpgradeType, int> ThresholdReached;
 
     private OvenStand oven;
@@ -303,11 +299,7 @@ public class StandUpgrade : MonoBehaviour
 
     private void Awake()
     {
-        oven = GetComponent<OvenStand>();
-
-        // Capture the original baking time only once.
-        BaseBakeTime = Mathf.Max(
-            0.1f, oven.bakeTimePerItem);
+        EnsureInitialized();
 
         if (data == null)
         {
@@ -329,6 +321,23 @@ public class StandUpgrade : MonoBehaviour
                 $"[StandUpgrade] {name}: Money Item is missing.",
                 this);
         }
+
+        if (string.IsNullOrWhiteSpace(SaveId))
+        {
+            Debug.LogError(
+                $"[StandUpgrade] {name}: Oven Save ID is missing.",
+                this);
+        }
+    }
+
+    /// <summary>
+    /// SaveManager may access an inactive stand before Awake.
+    /// Initialize references without resetting saved levels.
+    /// </summary>
+    private void EnsureInitialized()
+    {
+        if (oven == null)
+            oven = GetComponent<OvenStand>();
     }
 
     private void OnEnable()
@@ -434,6 +443,8 @@ public class StandUpgrade : MonoBehaviour
 
     public bool CanUpgradeBaking()
     {
+        EnsureInitialized();
+
         if (!isActiveAndEnabled ||
             oven == null ||
             moneyItem == null)
@@ -447,7 +458,6 @@ public class StandUpgrade : MonoBehaviour
             next.bakeTime < 0.1f)
             return false;
 
-        // A speed upgrade must not make the oven slower.
         if (next.bakeTime >= CurrentBakeTime)
             return false;
 
@@ -498,6 +508,8 @@ public class StandUpgrade : MonoBehaviour
 
     private void ApplyBakingUpgrade()
     {
+        EnsureInitialized();
+
         if (oven == null)
             return;
 
@@ -513,10 +525,6 @@ public class StandUpgrade : MonoBehaviour
             : null;
     }
 
-    /// <summary>
-    /// Checks the currency, cost, maximum level
-    /// and validity of the next profit upgrade.
-    /// </summary>
     public bool CanUpgradeProfit()
     {
         if (!isActiveAndEnabled ||
@@ -531,7 +539,6 @@ public class StandUpgrade : MonoBehaviour
             next.cost <= 0)
             return false;
 
-        // The next multiplier must improve the current one.
         if (float.IsNaN(next.multiplier) ||
             float.IsInfinity(next.multiplier) ||
             next.multiplier <= CurrentProfitMultiplier)
@@ -549,10 +556,6 @@ public class StandUpgrade : MonoBehaviour
 
     // ------------------------------------------------ Profit purchase
 
-    /// <summary>
-    /// Purchases the next permanent profit multiplier.
-    /// The required currency is defined by the data asset.
-    /// </summary>
     public bool TryUpgradeProfit()
     {
         if (!CanUpgradeProfit())
@@ -570,8 +573,6 @@ public class StandUpgrade : MonoBehaviour
 
         ProfitLevel++;
 
-        // Permanent profit is a separate upgrade type.
-        // It does not advance price or baking thresholds.
         NotifyUpgrade(
             UpgradeType.PermanentProfit,
             ProfitLevel,
@@ -591,10 +592,6 @@ public class StandUpgrade : MonoBehaviour
 
     // ------------------------------------------------ Final price calculation
 
-    /// <summary>
-    /// Applies the total multiplier to the upgraded product price.
-    /// Never modifies the ItemData asset.
-    /// </summary>
     private static int CalculateFinalPrice(
         int productPrice,
         float multiplier)
@@ -610,7 +607,9 @@ public class StandUpgrade : MonoBehaviour
 
         return Mathf.Max(
             0,
-            Mathf.RoundToInt((float)finalPrice));
+            (int)Math.Round(
+                finalPrice,
+                MidpointRounding.ToEven));
     }
 
     // ------------------------------------------------ Threshold logic
@@ -624,10 +623,6 @@ public class StandUpgrade : MonoBehaviour
                level % interval == 0;
     }
 
-    /// <summary>
-    /// Returns the next milestone level.
-    /// Returns 0 if no further milestone exists.
-    /// </summary>
     private static int GetNextThresholdLevel(
         int currentLevel,
         int maxLevel,
@@ -646,10 +641,6 @@ public class StandUpgrade : MonoBehaviour
             : 0;
     }
 
-    /// <summary>
-    /// Returns progress toward the next milestone.
-    /// Resets after a milestone unless max level is reached.
-    /// </summary>
     private static float GetThresholdProgress(
         int currentLevel,
         int maxLevel,
@@ -690,6 +681,9 @@ public class StandUpgrade : MonoBehaviour
         int newLevel,
         int thresholdInterval)
     {
+        // Save every successful upgrade, including free upgrades.
+        SaveManager.MarkDirty();
+
         bool reachedThreshold =
             IsThresholdLevel(
                 newLevel,
@@ -775,6 +769,106 @@ public class StandUpgrade : MonoBehaviour
             thresholdVFXScale);
     }
 
+    // ------------------------------------------------ Save / Load
+
+    /// <summary>
+    /// Resets all upgrades when starting a new game.
+    /// </summary>
+    public void OnNewGame()
+    {
+        EnsureInitialized();
+
+        PriceLevel = 0;
+        BakingLevel = 0;
+        ProfitLevel = 0;
+
+        ApplyBakingUpgrade();
+    }
+
+    /// <summary>
+    /// Writes the purchased levels into the save file.
+    /// The oven's Save ID identifies this stand.
+    /// </summary>
+    public void WriteTo(SaveData saveData)
+    {
+        if (string.IsNullOrWhiteSpace(SaveId))
+        {
+            Debug.LogWarning(
+                $"[StandUpgrade] {name}: Cannot save without an ID.",
+                this);
+
+            return;
+        }
+
+        if (saveData.standUpgrades == null)
+        {
+            saveData.standUpgrades =
+                new List<SaveData.StandUpgradeState>();
+        }
+
+        saveData.standUpgrades.Add(
+            new SaveData.StandUpgradeState
+            {
+                id = SaveId,
+                priceLevel = PriceLevel,
+                bakingLevel = BakingLevel,
+                profitLevel = ProfitLevel
+            });
+    }
+
+    /// <summary>
+    /// Restores upgrade levels and reapplies gameplay values.
+    /// Does not charge money or play purchase effects.
+    /// </summary>
+    public void LoadFrom(SaveData saveData)
+    {
+        EnsureInitialized();
+
+        PriceLevel = 0;
+        BakingLevel = 0;
+        ProfitLevel = 0;
+
+        if (saveData.standUpgrades != null &&
+            !string.IsNullOrWhiteSpace(SaveId))
+        {
+            foreach (SaveData.StandUpgradeState state
+                     in saveData.standUpgrades)
+            {
+                if (state == null || state.id != SaveId)
+                    continue;
+
+                PriceLevel = Mathf.Clamp(
+                    state.priceLevel,
+                    0,
+                    MaxPriceLevel);
+
+                BakingLevel = Mathf.Clamp(
+                    state.bakingLevel,
+                    0,
+                    MaxBakingLevel);
+
+                ProfitLevel = Mathf.Clamp(
+                    state.profitLevel,
+                    0,
+                    MaxProfitLevel);
+
+                break;
+            }
+        }
+
+        // Applies the restored duration while preserving progress.
+        ApplyBakingUpgrade();
+
+#if UNITY_EDITOR
+        Debug.Log(
+            $"[StandUpgrade] Loaded {SaveId} | " +
+            $"Price: {PriceLevel} | " +
+            $"Baking: {BakingLevel} | " +
+            $"Profit: {ProfitLevel}",
+            this);
+#endif
+    }
+
     // ------------------------------------------------ Editor testing
 
 #if UNITY_EDITOR
@@ -789,8 +883,7 @@ public class StandUpgrade : MonoBehaviour
         {
             Debug.LogWarning(
                 $"[StandUpgrade] {name}: " +
-                "Price upgrade could not be purchased. " +
-                "Check money, references and max level.",
+                "Price upgrade could not be purchased.",
                 this);
         }
     }
@@ -805,8 +898,7 @@ public class StandUpgrade : MonoBehaviour
         {
             Debug.LogWarning(
                 $"[StandUpgrade] {name}: " +
-                "Baking upgrade could not be purchased. " +
-                "Check money, references, bake time and max level.",
+                "Baking upgrade could not be purchased.",
                 this);
         }
     }
@@ -821,8 +913,7 @@ public class StandUpgrade : MonoBehaviour
         {
             Debug.LogWarning(
                 $"[StandUpgrade] {name}: " +
-                "Profit upgrade could not be purchased. " +
-                "Check currency, multiplier and max level.",
+                "Profit upgrade could not be purchased.",
                 this);
         }
     }
@@ -840,6 +931,8 @@ public class StandUpgrade : MonoBehaviour
 
         Debug.Log(
             $"[StandUpgrade] {name}\n" +
+
+            $"Save ID: {SaveId}\n" +
 
             $"--- PRODUCT PRICE ---\n" +
             $"Price Level: {PriceLevel}/{MaxPriceLevel}\n" +

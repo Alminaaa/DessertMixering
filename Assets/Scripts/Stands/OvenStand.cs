@@ -84,6 +84,8 @@ public class OvenStand : MonoBehaviour, ISaveable
     [Tooltip("Unique name for the save file.")]
     [SerializeField] private string saveId = "oven_puding";
 
+    public string SaveId => saveId;
+
     public int QueuedCount { get; private set; }
 
     public int CookedCount { get; private set; }
@@ -92,6 +94,22 @@ public class OvenStand : MonoBehaviour, ISaveable
         bakeTimePerItem > 0f
             ? Mathf.Clamp01(bakeTimer / bakeTimePerItem)
             : 0f;
+
+    /// <summary>
+    /// Original baking duration, captured before upgrades.
+    /// Safe to access before Awake on inactive stands.
+    /// </summary>
+    public float BaseBakeTime
+    {
+        get
+        {
+            CacheBaseBakeTime();
+            return baseBakeTime;
+        }
+    }
+
+    private float baseBakeTime;
+    private bool baseBakeTimeCached;
 
     private float bakeTimer;
     private float transferTimer;
@@ -102,6 +120,8 @@ public class OvenStand : MonoBehaviour, ISaveable
 
     private void Awake()
     {
+        CacheBaseBakeTime();
+
         if (zone == null)
             zone = GetComponentInChildren<InteractionZone>();
 
@@ -136,11 +156,25 @@ public class OvenStand : MonoBehaviour, ISaveable
     // ------------------------------------------------ Upgrades
 
     /// <summary>
-    /// Changes the baking duration without losing
-    /// the current dessert's baking progress.
+    /// Captures the original baking duration only once.
+    /// </summary>
+    private void CacheBaseBakeTime()
+    {
+        if (baseBakeTimeCached)
+            return;
+
+        baseBakeTime = Mathf.Max(0.1f, bakeTimePerItem);
+        baseBakeTimeCached = true;
+    }
+
+    /// <summary>
+    /// Changes the baking duration while preserving
+    /// the current dessert's normalized progress.
     /// </summary>
     public void SetBakeTime(float newBakeTime)
     {
+        CacheBaseBakeTime();
+
         float previousProgress = BakeProgress01;
 
         bakeTimePerItem = Mathf.Max(0.1f, newBakeTime);
@@ -150,6 +184,7 @@ public class OvenStand : MonoBehaviour, ISaveable
             : 0f;
 
         RefreshUI();
+
         SaveManager.MarkDirty();
     }
 
@@ -168,7 +203,6 @@ public class OvenStand : MonoBehaviour, ISaveable
         if (bakeTimer < bakeTimePerItem)
             return;
 
-        // One dessert is ready.
         bakeTimer = 0f;
         QueuedCount--;
         CookedCount++;
@@ -271,7 +305,6 @@ public class OvenStand : MonoBehaviour, ISaveable
         int visible = Mathf.Min(
             CookedCount, maxVisibleStack);
 
-        // Create missing visuals once and reuse them.
         while (stackVisuals.Count < visible)
         {
             SpriteRenderer visual = Instantiate(
@@ -324,9 +357,20 @@ public class OvenStand : MonoBehaviour, ISaveable
 
     public void OnNewGame()
     {
+        CacheBaseBakeTime();
+
         QueuedCount = 0;
         CookedCount = 0;
+
         bakeTimer = 0f;
+        transferTimer = 0f;
+        lastQueueShown = -1;
+
+        // Do not reset bakeTimePerItem here.
+        // StandUpgrade owns the applied upgrade duration.
+
+        RefreshStackVisuals();
+        RefreshUI();
     }
 
     public void WriteTo(SaveData data)
@@ -336,7 +380,15 @@ public class OvenStand : MonoBehaviour, ISaveable
             id = saveId,
             queued = QueuedCount,
             cooked = CookedCount,
-            progress = bakeTimer
+
+            // Retained for compatibility.
+            progress = bakeTimer,
+
+            // New duration-independent progress.
+            hasNormalizedProgress = true,
+            normalizedProgress = QueuedCount > 0
+                ? BakeProgress01
+                : 0f
         });
     }
 
@@ -349,17 +401,36 @@ public class OvenStand : MonoBehaviour, ISaveable
 
         foreach (SaveData.OvenState state in data.ovens)
         {
-            if (state.id != saveId)
+            if (state == null || state.id != saveId)
                 continue;
 
             QueuedCount = Mathf.Max(0, state.queued);
             CookedCount = Mathf.Max(0, state.cooked);
-            bakeTimer = Mathf.Max(0f, state.progress);
+
+            float progress01;
+
+            if (state.hasNormalizedProgress)
+            {
+                // Version 2 save.
+                progress01 = Mathf.Clamp01(
+                    state.normalizedProgress);
+            }
+            else
+            {
+                // Legacy save: progress was stored in seconds.
+                progress01 = Mathf.Clamp01(
+                    state.progress / BaseBakeTime);
+            }
+
+            bakeTimer = QueuedCount > 0
+                ? progress01 * bakeTimePerItem
+                : 0f;
 
             break;
         }
 
         RefreshStackVisuals();
+        RefreshUI();
     }
 
 #if UNITY_EDITOR
