@@ -16,7 +16,8 @@ public class StandUpgrade : MonoBehaviour
     public enum UpgradeType
     {
         ProductPrice,
-        BakingSpeed
+        BakingSpeed,
+        PermanentProfit
     }
 
     [Header("Upgrade Data")]
@@ -43,7 +44,6 @@ public class StandUpgrade : MonoBehaviour
     private float thresholdVFXScale = 1.5f;
 
     public StandUpgradeData Data => data;
-
     public ItemData ProductItem => productItem;
 
     // ------------------------------------------------ Price properties
@@ -61,10 +61,23 @@ public class StandUpgrade : MonoBehaviour
             ? Mathf.Max(0, productItem.sellPrice)
             : 0;
 
-    public int CurrentSellPrice =>
+    /// <summary>
+    /// Product price after normal price upgrades,
+    /// without the permanent profit multiplier.
+    /// </summary>
+    public int UpgradedProductPrice =>
         data != null
             ? data.GetSellPrice(PriceLevel, BaseSellPrice)
             : BaseSellPrice;
+
+    /// <summary>
+    /// Final selling price, including permanent profit upgrades.
+    /// Used by CashDesk.GetPrice().
+    /// </summary>
+    public int CurrentSellPrice =>
+        CalculateFinalPrice(
+            UpgradedProductPrice,
+            CurrentProfitMultiplier);
 
     public int NextSellPrice
     {
@@ -74,7 +87,9 @@ public class StandUpgrade : MonoBehaviour
                 GetNextPriceUpgrade();
 
             return next != null
-                ? Mathf.Max(0, next.sellPrice)
+                ? CalculateFinalPrice(
+                    next.sellPrice,
+                    CurrentProfitMultiplier)
                 : CurrentSellPrice;
         }
     }
@@ -134,6 +149,72 @@ public class StandUpgrade : MonoBehaviour
                 : 0;
         }
     }
+
+    // ------------------------------------------------ Profit properties
+
+    public int ProfitLevel { get; private set; }
+
+    public int MaxProfitLevel =>
+        data != null ? data.MaxProfitLevel : 0;
+
+    public bool IsProfitMaxed =>
+        ProfitLevel >= MaxProfitLevel;
+
+    /// <summary>
+    /// Total permanent multiplier, never stacked repeatedly.
+    /// </summary>
+    public float CurrentProfitMultiplier =>
+        data != null
+            ? data.GetProfitMultiplier(ProfitLevel)
+            : 1f;
+
+    public float NextProfitMultiplier
+    {
+        get
+        {
+            StandUpgradeData.ProfitUpgradeLevel next =
+                GetNextProfitUpgrade();
+
+            return next != null
+                ? Mathf.Max(1f, next.multiplier)
+                : CurrentProfitMultiplier;
+        }
+    }
+
+    public int NextProfitUpgradeCost
+    {
+        get
+        {
+            StandUpgradeData.ProfitUpgradeLevel next =
+                GetNextProfitUpgrade();
+
+            return next != null
+                ? Mathf.Max(0, next.cost)
+                : 0;
+        }
+    }
+
+    public ItemData NextProfitRequiredItem
+    {
+        get
+        {
+            StandUpgradeData.ProfitUpgradeLevel next =
+                GetNextProfitUpgrade();
+
+            return next != null
+                ? next.requiredItem
+                : null;
+        }
+    }
+
+    /// <summary>
+    /// Final selling price after purchasing the next profit upgrade.
+    /// Used by the upgrade UI.
+    /// </summary>
+    public int NextProfitSellPrice =>
+        CalculateFinalPrice(
+            UpgradedProductPrice,
+            NextProfitMultiplier);
 
     // ------------------------------------------------ Threshold properties
 
@@ -198,15 +279,13 @@ public class StandUpgrade : MonoBehaviour
     public event Action Upgraded;
 
     /// <summary>
-    /// Fired after a successful upgrade.
-    /// Provides the upgrade type and the new level.
-    /// Can be used by the future quest system.
+    /// Provides the upgrade type and the purchased level.
+    /// Used by the future quest system.
     /// </summary>
     public event Action<UpgradeType, int> UpgradePurchased;
 
     /// <summary>
-    /// Fired when a milestone level is reached.
-    /// Provides the upgrade type and the reached level.
+    /// Fired when a price or baking milestone is reached.
     /// </summary>
     public event Action<UpgradeType, int> ThresholdReached;
 
@@ -425,6 +504,115 @@ public class StandUpgrade : MonoBehaviour
         oven.SetBakeTime(CurrentBakeTime);
     }
 
+    // ------------------------------------------------ Profit queries
+
+    public StandUpgradeData.ProfitUpgradeLevel GetNextProfitUpgrade()
+    {
+        return data != null
+            ? data.GetNextProfitUpgrade(ProfitLevel)
+            : null;
+    }
+
+    /// <summary>
+    /// Checks the currency, cost, maximum level
+    /// and validity of the next profit upgrade.
+    /// </summary>
+    public bool CanUpgradeProfit()
+    {
+        if (!isActiveAndEnabled ||
+            productItem == null)
+            return false;
+
+        StandUpgradeData.ProfitUpgradeLevel next =
+            GetNextProfitUpgrade();
+
+        if (next == null ||
+            next.requiredItem == null ||
+            next.cost <= 0)
+            return false;
+
+        // The next multiplier must improve the current one.
+        if (float.IsNaN(next.multiplier) ||
+            float.IsInfinity(next.multiplier) ||
+            next.multiplier <= CurrentProfitMultiplier)
+            return false;
+
+        PlayerInventory inventory = PlayerInventory.Instance;
+
+        if (inventory == null)
+            return false;
+
+        return inventory.Has(
+            next.requiredItem,
+            next.cost);
+    }
+
+    // ------------------------------------------------ Profit purchase
+
+    /// <summary>
+    /// Purchases the next permanent profit multiplier.
+    /// The required currency is defined by the data asset.
+    /// </summary>
+    public bool TryUpgradeProfit()
+    {
+        if (!CanUpgradeProfit())
+            return false;
+
+        StandUpgradeData.ProfitUpgradeLevel next =
+            GetNextProfitUpgrade();
+
+        PlayerInventory inventory = PlayerInventory.Instance;
+
+        if (!inventory.TryRemove(
+                next.requiredItem,
+                next.cost))
+            return false;
+
+        ProfitLevel++;
+
+        // Permanent profit is a separate upgrade type.
+        // It does not advance price or baking thresholds.
+        NotifyUpgrade(
+            UpgradeType.PermanentProfit,
+            ProfitLevel,
+            0);
+
+#if UNITY_EDITOR
+        Debug.Log(
+            $"[StandUpgrade] {name} | " +
+            $"Profit Level: {ProfitLevel}/{MaxProfitLevel} | " +
+            $"Multiplier: x{CurrentProfitMultiplier:F2} | " +
+            $"New Selling Price: {CurrentSellPrice}",
+            this);
+#endif
+
+        return true;
+    }
+
+    // ------------------------------------------------ Final price calculation
+
+    /// <summary>
+    /// Applies the total multiplier to the upgraded product price.
+    /// Never modifies the ItemData asset.
+    /// </summary>
+    private static int CalculateFinalPrice(
+        int productPrice,
+        float multiplier)
+    {
+        productPrice = Mathf.Max(0, productPrice);
+        multiplier = Mathf.Max(1f, multiplier);
+
+        double finalPrice =
+            (double)productPrice * multiplier;
+
+        if (finalPrice >= int.MaxValue)
+            return int.MaxValue;
+
+        return Mathf.Max(
+            0,
+            Mathf.RoundToInt((float)finalPrice));
+    }
+
     // ------------------------------------------------ Threshold logic
 
     private static bool IsThresholdLevel(
@@ -432,7 +620,8 @@ public class StandUpgrade : MonoBehaviour
         int interval)
     {
         return level > 0 &&
-               level % Mathf.Max(1, interval) == 0;
+               interval > 0 &&
+               level % interval == 0;
     }
 
     /// <summary>
@@ -494,11 +683,8 @@ public class StandUpgrade : MonoBehaviour
             (float)completedLevels / requiredLevels);
     }
 
-    /// <summary>
-    /// Handles feedback and events after a successful upgrade.
-    /// Threshold values are already included in the data asset.
-    /// No additional stat multiplier is applied here.
-    /// </summary>
+    // ------------------------------------------------ Upgrade notification
+
     private void NotifyUpgrade(
         UpgradeType type,
         int newLevel,
@@ -625,11 +811,32 @@ public class StandUpgrade : MonoBehaviour
         }
     }
 
+    [ContextMenu("Test / Upgrade Permanent Profit")]
+    private void TestUpgradeProfit()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        if (!TryUpgradeProfit())
+        {
+            Debug.LogWarning(
+                $"[StandUpgrade] {name}: " +
+                "Profit upgrade could not be purchased. " +
+                "Check currency, multiplier and max level.",
+                this);
+        }
+    }
+
     [ContextMenu("Test / Show Upgrade Info")]
     private void TestShowUpgradeInfo()
     {
         if (!Application.isPlaying)
             return;
+
+        string requiredItemName =
+            NextProfitRequiredItem != null
+                ? NextProfitRequiredItem.displayName
+                : "None";
 
         Debug.Log(
             $"[StandUpgrade] {name}\n" +
@@ -637,7 +844,8 @@ public class StandUpgrade : MonoBehaviour
             $"--- PRODUCT PRICE ---\n" +
             $"Price Level: {PriceLevel}/{MaxPriceLevel}\n" +
             $"Base Price: {BaseSellPrice}\n" +
-            $"Current Price: {CurrentSellPrice}\n" +
+            $"Upgraded Product Price: {UpgradedProductPrice}\n" +
+            $"Final Selling Price: {CurrentSellPrice}\n" +
             $"Next Price: {NextSellPrice}\n" +
             $"Next Cost: {NextPriceUpgradeCost}\n" +
             $"Can Upgrade Price: {CanUpgradePrice()}\n" +
@@ -649,6 +857,15 @@ public class StandUpgrade : MonoBehaviour
             $"Next Bake Time: {NextBakeTime:F2}s\n" +
             $"Next Cost: {NextBakingUpgradeCost}\n" +
             $"Can Upgrade Baking: {CanUpgradeBaking()}\n" +
+
+            $"--- PERMANENT PROFIT ---\n" +
+            $"Profit Level: {ProfitLevel}/{MaxProfitLevel}\n" +
+            $"Current Multiplier: x{CurrentProfitMultiplier:F2}\n" +
+            $"Next Multiplier: x{NextProfitMultiplier:F2}\n" +
+            $"Next Final Price: {NextProfitSellPrice}\n" +
+            $"Next Cost: {NextProfitUpgradeCost}\n" +
+            $"Required Item: {requiredItemName}\n" +
+            $"Can Upgrade Profit: {CanUpgradeProfit()}\n" +
 
             $"--- THRESHOLDS ---\n" +
             $"Price Thresholds Reached: {PriceThresholdsReached}\n" +

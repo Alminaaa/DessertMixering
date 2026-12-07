@@ -36,6 +36,15 @@ MonoBehaviour:
     bakeTime: 1.6
   - cost: 300
     bakeTime: 1.3
-  profitLevels: []
+  profitLevels:
+  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
+    cost: 750
+    multiplier: 1.5
+  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
+    cost: 1500
+    multiplier: 2
+  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
+    cost: 3000
+    multiplier: 3
   priceThresholdInterval: 5
   bakingThresholdInterval: 5
