@@ -1,71 +1,73 @@
 
-using System;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
-/// Opens a stand upgrade interaction after the player
-/// stays inside the zone for a short time.
+/// A reusable paid upgrade area.
 ///
-/// Uses the existing PlayerProgressBar to display
-/// interaction progress.
+/// While the player stands inside, currency is
+/// gradually transferred into the next upgrade.
 ///
-/// The player must leave the zone before it can
-/// trigger another upgrade interaction.
-///
-/// Put this on the UpgradeZone child of an oven.
+/// Partial payments are stored by StandUpgrade.
 /// </summary>
 [RequireComponent(typeof(InteractionZone))]
 public class StandUpgradeZone : MonoBehaviour
 {
     [Header("References (auto-filled if empty)")]
-
     [SerializeField] private InteractionZone zone;
-
     [SerializeField] private StandUpgrade standUpgrade;
 
-    [Header("Interaction")]
+    [Header("Upgrade Type")]
+    [SerializeField]
+    private StandUpgrade.UpgradeType upgradeType =
+        StandUpgrade.UpgradeType.BakingSpeed;
 
-    [Tooltip("Seconds the player must stay inside to open the menu.")]
-    [SerializeField, Min(0.05f)]
-    private float holdDuration = 1f;
+    [Header("Payment")]
+    [Tooltip("Seconds required to pay the full upgrade cost.")]
+    [SerializeField, Min(0.1f)]
+    private float fillDuration = 2f;
 
-    [Header("Feedback")]
+    [Tooltip("Player must leave before buying another level.")]
+    [SerializeField]
+    private bool requireReentry = true;
 
-    [Tooltip("Shows the existing progress bar above the player.")]
-    [SerializeField] private bool showProgressBar = true;
+    [Header("UI")]
+    [SerializeField] private Image fillImage;
+    [SerializeField] private TMP_Text costLabel;
+    [SerializeField] private TMP_Text titleLabel;
+    [SerializeField] private TMP_Text levelLabel;
+    [SerializeField] private TMP_Text valueLabel;
+
+    [SerializeField, Min(0.1f)]
+    private float fillSmoothing = 3f;
+
+    [Header("Payment Visuals (Optional)")]
+    [SerializeField]
+    private SpriteRenderer itemVisualPrefab;
+
+    [SerializeField, Min(0.02f)]
+    private float coinInterval = 0.06f;
+
+    [SerializeField]
+    private int flyingSortingOrder = 20;
+
+    [SerializeField] private AudioClip payTickSFX;
 
     public StandUpgrade Stand => standUpgrade;
 
-    public float HoldDuration =>
-        Mathf.Max(0.05f, holdDuration);
+    public StandUpgrade.UpgradeType Type => upgradeType;
 
     public bool IsPlayerInside =>
         zone != null && zone.IsPlayerInside;
 
-    public bool HasTriggered { get; private set; }
+    private float payAccumulator;
+    private float coinTimer;
+    private float displayedFill;
 
-    public bool IsHolding =>
-        IsPlayerInside &&
-        !HasTriggered &&
-        standUpgrade != null &&
-        standUpgrade.isActiveAndEnabled;
+    private bool purchasedThisVisit;
 
-    /// <summary>
-    /// Current interaction progress, from 0 to 1.
-    /// </summary>
-    public float HoldProgress01 =>
-        IsPlayerInside
-            ? Mathf.Clamp01(
-                zone.TimeInside / HoldDuration)
-            : 0f;
-
-    /// <summary>
-    /// Fired once when the player completes the interaction.
-    /// The upgrade menu subscribes to this event.
-    /// </summary>
-    public event Action<StandUpgrade> UpgradeRequested;
-
-    private bool showingBar;
+    private int lastDisplayedLevel = -1;
 
     private void Awake()
     {
@@ -82,113 +84,274 @@ public class StandUpgradeZone : MonoBehaviour
         {
             Debug.LogError(
                 $"[StandUpgradeZone] {name}: " +
-                "No StandUpgrade found in parent.",
+                "No StandUpgrade found.",
                 this);
         }
     }
 
-    private void Update()
+    private void Start()
     {
-        if (zone == null)
-        {
-            HideBar();
-            return;
-        }
-
-        // Leaving the zone allows another interaction.
-        if (!zone.IsPlayerInside)
-        {
-            HasTriggered = false;
-
-            HideBar();
-
-            return;
-        }
-
-        // Do not show the progress bar after triggering,
-        // or when the stand is unavailable.
-        if (!IsHolding)
-        {
-            HideBar();
-            return;
-        }
-
-        float progress = HoldProgress01;
-
-        ShowBar(progress);
-
-        // Wait until the player completes the hold.
-        if (zone.TimeInside < HoldDuration)
-            return;
-
-        // Trigger only once per visit.
-        HasTriggered = true;
-
-        HideBar();
-
-        RequestUpgrade();
+        RefreshUI(true);
     }
 
-    // ------------------------------------------------ Interaction
+    private void Update()
+    {
+        if (standUpgrade == null || zone == null)
+            return;
 
-    /// <summary>
-    /// Requests the upgrade menu for this specific stand.
-    /// Does not purchase an upgrade automatically.
-    /// </summary>
-    private void RequestUpgrade()
+        UpdatePayment(Time.deltaTime);
+
+        RefreshUI(false);
+    }
+
+    // ------------------------------------------------ Payment
+
+    private void UpdatePayment(float dt)
+    {
+        if (!IsPlayerInside)
+        {
+            payAccumulator = 0f;
+            purchasedThisVisit = false;
+            return;
+        }
+
+        if (requireReentry && purchasedThisVisit)
+            return;
+
+        if (!standUpgrade.IsUpgradeValid(upgradeType))
+        {
+            payAccumulator = 0f;
+            return;
+        }
+
+        PlayerInventory player = zone.Player;
+
+        if (player == null)
+            return;
+
+        ItemData currency =
+            standUpgrade.GetRequiredItem(upgradeType);
+
+        int cost =
+            standUpgrade.GetCost(upgradeType);
+
+        int remaining =
+            standUpgrade.GetRemainingCost(upgradeType);
+
+        int previousLevel =
+            standUpgrade.GetLevel(upgradeType);
+
+        // Handle fully prepaid or free upgrades.
+        if (remaining == 0)
+        {
+            payAccumulator += dt;
+
+            if (payAccumulator < fillDuration)
+                return;
+
+            standUpgrade.PayUpgrade(upgradeType, 0);
+
+            HandleCompletion(previousLevel);
+
+            return;
+        }
+
+        if (currency == null ||
+            player.GetCount(currency) <= 0)
+        {
+            payAccumulator = 0f;
+            return;
+        }
+
+        // Same payment-rate logic as UnlockZone.
+        float rate =
+            cost / Mathf.Max(0.1f, fillDuration);
+
+        payAccumulator += rate * dt;
+
+        int requestedAmount =
+            Mathf.FloorToInt(payAccumulator);
+
+        if (requestedAmount <= 0)
+            return;
+
+        payAccumulator -= requestedAmount;
+
+        int amountPaid = standUpgrade.PayUpgrade(
+            upgradeType,
+            requestedAmount);
+
+        if (amountPaid > 0)
+        {
+            SpawnPaymentVisual(player, currency, dt);
+        }
+
+        HandleCompletion(previousLevel);
+    }
+
+    private void HandleCompletion(int previousLevel)
+    {
+        int newLevel =
+            standUpgrade.GetLevel(upgradeType);
+
+        if (newLevel == previousLevel)
+            return;
+
+        purchasedThisVisit = true;
+
+        payAccumulator = 0f;
+        coinTimer = 0f;
+
+        RefreshUI(true);
+    }
+
+    // ------------------------------------------------ Payment visuals
+
+    private void SpawnPaymentVisual(
+        PlayerInventory player,
+        ItemData currency,
+        float dt)
+    {
+        if (Time.time < coinTimer)
+            return;
+
+        coinTimer = Time.time + coinInterval;
+
+        if (itemVisualPrefab != null)
+        {
+            ItemFlyer.Spawn(
+                itemVisualPrefab,
+                currency,
+                player.transform.position +
+                    Vector3.up * 0.6f,
+                transform,
+                Vector3.zero,
+                0.3f,
+                0.8f,
+                flyingSortingOrder,
+                0.5f);
+        }
+
+        SoundPlayer.Play(payTickSFX, 0.6f, 0.1f);
+    }
+
+    // ------------------------------------------------ UI
+
+    private void RefreshUI(bool instant)
     {
         if (standUpgrade == null)
             return;
 
-#if UNITY_EDITOR
-        string standName = standUpgrade.Data != null
-            ? standUpgrade.Data.standName
-            : standUpgrade.name;
+        int level =
+            standUpgrade.GetLevel(upgradeType);
 
-        Debug.Log(
-            $"[StandUpgradeZone] Open Upgrade Menu: " +
-            $"{standName}",
-            this);
-#endif
+        int maxLevel =
+            standUpgrade.GetMaxLevel(upgradeType);
 
-        UpgradeRequested?.Invoke(standUpgrade);
-    }
+        bool maxed =
+            standUpgrade.IsMaxed(upgradeType);
 
-    // ------------------------------------------------ Progress bar
+        int remaining =
+            standUpgrade.GetRemainingCost(upgradeType);
 
-    private void ShowBar(float progress)
-    {
-        if (!showProgressBar ||
-            PlayerProgressBar.Instance == null)
+        float target =
+            standUpgrade.GetPaymentProgress01(upgradeType);
+
+        if (instant || lastDisplayedLevel != level)
         {
-            HideBar();
-            return;
+            displayedFill = target;
+        }
+        else
+        {
+            displayedFill = Mathf.MoveTowards(
+                displayedFill,
+                target,
+                fillSmoothing * Time.deltaTime);
         }
 
-        PlayerProgressBar.Instance.Show(
-            this,
-            progress);
+        lastDisplayedLevel = level;
 
-        showingBar = true;
+        if (fillImage != null)
+            fillImage.fillAmount = displayedFill;
+
+        if (costLabel != null)
+        {
+            string costText = maxed
+                ? "MAX"
+                : remaining.ToString();
+
+            SetText(costLabel, costText);
+        }
+
+        if (titleLabel != null)
+            SetText(titleLabel, GetUpgradeTitle());
+
+        if (levelLabel != null)
+        {
+            SetText(
+                levelLabel,
+                $"Lv. {level}/{maxLevel}");
+        }
+
+        if (valueLabel != null)
+            SetText(valueLabel, GetValueText(maxed));
     }
 
-    private void HideBar()
+    private static void SetText(TMP_Text label, string value)
     {
-        if (!showingBar)
-            return;
+        if (label.text != value)
+            label.text = value;
+    }
 
-        showingBar = false;
-
-        if (PlayerProgressBar.Instance != null)
+    private string GetUpgradeTitle()
+    {
+        switch (upgradeType)
         {
-            PlayerProgressBar.Instance.Hide(this);
+            case StandUpgrade.UpgradeType.ProductPrice:
+                return "PRICE";
+
+            case StandUpgrade.UpgradeType.BakingSpeed:
+                return "BAKING";
+
+            case StandUpgrade.UpgradeType.PermanentProfit:
+                return "PROFIT";
+
+            default:
+                return "UPGRADE";
+        }
+    }
+
+    private string GetValueText(bool maxed)
+    {
+        switch (upgradeType)
+        {
+            case StandUpgrade.UpgradeType.ProductPrice:
+                return maxed
+                    ? standUpgrade.CurrentSellPrice.ToString()
+                    : $"{standUpgrade.CurrentSellPrice} → " +
+                      $"{standUpgrade.NextSellPrice}";
+
+            case StandUpgrade.UpgradeType.BakingSpeed:
+                return maxed
+                    ? $"{standUpgrade.CurrentBakeTime:F1}s"
+                    : $"{standUpgrade.CurrentBakeTime:F1}s → " +
+                      $"{standUpgrade.NextBakeTime:F1}s";
+
+            case StandUpgrade.UpgradeType.PermanentProfit:
+                return maxed
+                    ? $"x{standUpgrade.CurrentProfitMultiplier:F1}"
+                    : $"x{standUpgrade.CurrentProfitMultiplier:F1} → " +
+                      $"x{standUpgrade.NextProfitMultiplier:F1}";
+
+            default:
+                return string.Empty;
         }
     }
 
     private void OnDisable()
     {
-        HasTriggered = false;
-
-        HideBar();
+        payAccumulator = 0f;
+        coinTimer = 0f;
+        purchasedThisVisit = false;
     }
 }

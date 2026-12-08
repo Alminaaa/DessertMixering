@@ -2,14 +2,10 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>
-/// Everything that is written to the save file.
-/// Only simple types and lists: this class is turned into JSON.
-/// </summary>
 [Serializable]
 public class SaveData
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public int version = CurrentVersion;
 
@@ -27,7 +23,6 @@ public class SaveData
     public List<UnlockZoneState> unlockZones =
         new List<UnlockZoneState>();
 
-    // NEW: Stand upgrade progress.
     public List<StandUpgradeState> standUpgrades =
         new List<StandUpgradeState>();
 
@@ -45,10 +40,8 @@ public class SaveData
         public int queued;
         public int cooked;
 
-        // Legacy progress in seconds.
         public float progress;
 
-        // NEW: Progress independent of baking duration.
         public bool hasNormalizedProgress;
         public float normalizedProgress;
     }
@@ -68,7 +61,6 @@ public class SaveData
         public int paid;
     }
 
-    // NEW: Runtime upgrade levels for one stand.
     [Serializable]
     public class StandUpgradeState
     {
@@ -77,5 +69,10 @@ public class SaveData
         public int priceLevel;
         public int bakingLevel;
         public int profitLevel;
+
+        // Partial upgrade payments.
+        public int pricePaid;
+        public int bakingPaid;
+        public int profitPaid;
     }
 }

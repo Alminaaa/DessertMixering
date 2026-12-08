@@ -3,13 +3,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Manages the purchased upgrades of one oven stand.
-/// Static configuration comes from StandUpgradeData.
-/// Runtime levels are saved through ISaveable.
-///
-/// Put this on the root object of the oven stand.
-/// </summary>
 [RequireComponent(typeof(OvenStand))]
 public class StandUpgrade : MonoBehaviour, ISaveable
 {
@@ -24,10 +17,7 @@ public class StandUpgrade : MonoBehaviour, ISaveable
     [SerializeField] private StandUpgradeData data;
 
     [Header("Items")]
-    [Tooltip("The cooked dessert whose selling price is upgraded.")]
     [SerializeField] private ItemData productItem;
-
-    [Tooltip("Currency used for normal stand upgrades.")]
     [SerializeField] private ItemData moneyItem;
 
     [Header("Effects (Optional)")]
@@ -46,6 +36,65 @@ public class StandUpgrade : MonoBehaviour, ISaveable
     public StandUpgradeData Data => data;
     public ItemData ProductItem => productItem;
 
+    public int PriceLevel { get; private set; }
+    public int BakingLevel { get; private set; }
+    public int ProfitLevel { get; private set; }
+
+    // Partial payments for the current upgrade.
+    public int PricePaid { get; private set; }
+    public int BakingPaid { get; private set; }
+    public int ProfitPaid { get; private set; }
+
+    private OvenStand oven;
+
+    public event Action Upgraded;
+    public event Action<UpgradeType> PaymentChanged;
+    public event Action<UpgradeType, int> UpgradePurchased;
+    public event Action<UpgradeType, int> ThresholdReached;
+
+    private static readonly List<StandUpgrade> activeStands =
+        new List<StandUpgrade>();
+
+    // ------------------------------------------------ Initialization
+
+    [RuntimeInitializeOnLoadMethod(
+        RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        activeStands.Clear();
+    }
+
+    private void EnsureInitialized()
+    {
+        if (oven == null)
+            oven = GetComponent<OvenStand>();
+    }
+
+    private void Awake()
+    {
+        EnsureInitialized();
+
+        if (data == null ||
+            productItem == null ||
+            moneyItem == null)
+        {
+            Debug.LogError(
+                $"[StandUpgrade] {name}: Missing references.",
+                this);
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (!activeStands.Contains(this))
+            activeStands.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        activeStands.Remove(this);
+    }
+
     public string SaveId
     {
         get
@@ -58,9 +107,7 @@ public class StandUpgrade : MonoBehaviour, ISaveable
         }
     }
 
-    // ------------------------------------------------ Price properties
-
-    public int PriceLevel { get; private set; }
+    // ------------------------------------------------ Price
 
     public int MaxPriceLevel =>
         data != null ? data.MaxPriceLevel : 0;
@@ -87,8 +134,7 @@ public class StandUpgrade : MonoBehaviour, ISaveable
     {
         get
         {
-            StandUpgradeData.PriceUpgradeLevel next =
-                GetNextPriceUpgrade();
+            var next = GetNextPriceUpgrade();
 
             return next != null
                 ? CalculateFinalPrice(
@@ -98,22 +144,17 @@ public class StandUpgrade : MonoBehaviour, ISaveable
         }
     }
 
-    public int NextPriceUpgradeCost
-    {
-        get
-        {
-            StandUpgradeData.PriceUpgradeLevel next =
-                GetNextPriceUpgrade();
+    public int NextPriceUpgradeCost =>
+        Mathf.Max(0, GetNextPriceUpgrade()?.cost ?? 0);
 
-            return next != null
-                ? Mathf.Max(0, next.cost)
-                : 0;
-        }
+    public StandUpgradeData.PriceUpgradeLevel GetNextPriceUpgrade()
+    {
+        return data != null
+            ? data.GetNextPriceUpgrade(PriceLevel)
+            : null;
     }
 
-    // ------------------------------------------------ Baking properties
-
-    public int BakingLevel { get; private set; }
+    // ------------------------------------------------ Baking
 
     public int MaxBakingLevel =>
         data != null ? data.MaxBakingLevel : 0;
@@ -142,8 +183,7 @@ public class StandUpgrade : MonoBehaviour, ISaveable
     {
         get
         {
-            StandUpgradeData.BakingUpgradeLevel next =
-                GetNextBakingUpgrade();
+            var next = GetNextBakingUpgrade();
 
             return next != null
                 ? Mathf.Max(0.1f, next.bakeTime)
@@ -151,22 +191,25 @@ public class StandUpgrade : MonoBehaviour, ISaveable
         }
     }
 
-    public int NextBakingUpgradeCost
-    {
-        get
-        {
-            StandUpgradeData.BakingUpgradeLevel next =
-                GetNextBakingUpgrade();
+    public int NextBakingUpgradeCost =>
+        Mathf.Max(0, GetNextBakingUpgrade()?.cost ?? 0);
 
-            return next != null
-                ? Mathf.Max(0, next.cost)
-                : 0;
-        }
+    public StandUpgradeData.BakingUpgradeLevel GetNextBakingUpgrade()
+    {
+        return data != null
+            ? data.GetNextBakingUpgrade(BakingLevel)
+            : null;
     }
 
-    // ------------------------------------------------ Profit properties
+    private void ApplyBakingUpgrade()
+    {
+        EnsureInitialized();
 
-    public int ProfitLevel { get; private set; }
+        if (oven != null)
+            oven.SetBakeTime(CurrentBakeTime);
+    }
+
+    // ------------------------------------------------ Profit
 
     public int MaxProfitLevel =>
         data != null ? data.MaxProfitLevel : 0;
@@ -183,8 +226,7 @@ public class StandUpgrade : MonoBehaviour, ISaveable
     {
         get
         {
-            StandUpgradeData.ProfitUpgradeLevel next =
-                GetNextProfitUpgrade();
+            var next = GetNextProfitUpgrade();
 
             return next != null
                 ? Mathf.Max(1f, next.multiplier)
@@ -192,38 +234,371 @@ public class StandUpgrade : MonoBehaviour, ISaveable
         }
     }
 
-    public int NextProfitUpgradeCost
-    {
-        get
-        {
-            StandUpgradeData.ProfitUpgradeLevel next =
-                GetNextProfitUpgrade();
+    public int NextProfitUpgradeCost =>
+        Mathf.Max(0, GetNextProfitUpgrade()?.cost ?? 0);
 
-            return next != null
-                ? Mathf.Max(0, next.cost)
-                : 0;
-        }
-    }
-
-    public ItemData NextProfitRequiredItem
-    {
-        get
-        {
-            StandUpgradeData.ProfitUpgradeLevel next =
-                GetNextProfitUpgrade();
-
-            return next != null
-                ? next.requiredItem
-                : null;
-        }
-    }
+    public ItemData NextProfitRequiredItem =>
+        GetNextProfitUpgrade()?.requiredItem;
 
     public int NextProfitSellPrice =>
         CalculateFinalPrice(
             UpgradedProductPrice,
             NextProfitMultiplier);
 
-    // ------------------------------------------------ Threshold properties
+    public StandUpgradeData.ProfitUpgradeLevel GetNextProfitUpgrade()
+    {
+        return data != null
+            ? data.GetNextProfitUpgrade(ProfitLevel)
+            : null;
+    }
+
+    private static int CalculateFinalPrice(
+        int price, float multiplier)
+    {
+        double result =
+            Mathf.Max(0, price) *
+            (double)Mathf.Max(1f, multiplier);
+
+        if (result >= int.MaxValue)
+            return int.MaxValue;
+
+        return Mathf.Max(
+            0,
+            (int)Math.Round(result, MidpointRounding.ToEven));
+    }
+
+    // ------------------------------------------------ Generic upgrade queries
+
+    public int GetLevel(UpgradeType type)
+    {
+        switch (type)
+        {
+            case UpgradeType.ProductPrice:
+                return PriceLevel;
+
+            case UpgradeType.BakingSpeed:
+                return BakingLevel;
+
+            case UpgradeType.PermanentProfit:
+                return ProfitLevel;
+
+            default:
+                return 0;
+        }
+    }
+
+    public int GetMaxLevel(UpgradeType type)
+    {
+        switch (type)
+        {
+            case UpgradeType.ProductPrice:
+                return MaxPriceLevel;
+
+            case UpgradeType.BakingSpeed:
+                return MaxBakingLevel;
+
+            case UpgradeType.PermanentProfit:
+                return MaxProfitLevel;
+
+            default:
+                return 0;
+        }
+    }
+
+    public bool IsMaxed(UpgradeType type)
+    {
+        return GetLevel(type) >= GetMaxLevel(type);
+    }
+
+    public int GetCost(UpgradeType type)
+    {
+        switch (type)
+        {
+            case UpgradeType.ProductPrice:
+                return NextPriceUpgradeCost;
+
+            case UpgradeType.BakingSpeed:
+                return NextBakingUpgradeCost;
+
+            case UpgradeType.PermanentProfit:
+                return NextProfitUpgradeCost;
+
+            default:
+                return 0;
+        }
+    }
+
+    public ItemData GetRequiredItem(UpgradeType type)
+    {
+        return type == UpgradeType.PermanentProfit
+            ? NextProfitRequiredItem
+            : moneyItem;
+    }
+
+    public int GetPaid(UpgradeType type)
+    {
+        switch (type)
+        {
+            case UpgradeType.ProductPrice:
+                return PricePaid;
+
+            case UpgradeType.BakingSpeed:
+                return BakingPaid;
+
+            case UpgradeType.PermanentProfit:
+                return ProfitPaid;
+
+            default:
+                return 0;
+        }
+    }
+
+    private void SetPaid(UpgradeType type, int amount)
+    {
+        amount = Mathf.Max(0, amount);
+
+        switch (type)
+        {
+            case UpgradeType.ProductPrice:
+                PricePaid = amount;
+                break;
+
+            case UpgradeType.BakingSpeed:
+                BakingPaid = amount;
+                break;
+
+            case UpgradeType.PermanentProfit:
+                ProfitPaid = amount;
+                break;
+        }
+    }
+
+    public int GetRemainingCost(UpgradeType type)
+    {
+        return Mathf.Max(0, GetCost(type) - GetPaid(type));
+    }
+
+    public float GetPaymentProgress01(UpgradeType type)
+    {
+        if (IsMaxed(type))
+            return 1f;
+
+        int cost = GetCost(type);
+
+        return cost > 0
+            ? Mathf.Clamp01((float)GetPaid(type) / cost)
+            : 0f;
+    }
+
+    // ------------------------------------------------ Validation
+
+    public bool IsUpgradeValid(UpgradeType type)
+    {
+        if (!isActiveAndEnabled ||
+            data == null ||
+            IsMaxed(type) ||
+            GetRequiredItem(type) == null)
+            return false;
+
+        switch (type)
+        {
+            case UpgradeType.ProductPrice:
+            {
+                var next = GetNextPriceUpgrade();
+
+                return productItem != null &&
+                       next != null &&
+                       next.cost >= 0 &&
+                       next.sellPrice > UpgradedProductPrice;
+            }
+
+            case UpgradeType.BakingSpeed:
+            {
+                EnsureInitialized();
+
+                var next = GetNextBakingUpgrade();
+
+                return oven != null &&
+                       next != null &&
+                       next.cost >= 0 &&
+                       !float.IsNaN(next.bakeTime) &&
+                       !float.IsInfinity(next.bakeTime) &&
+                       next.bakeTime >= 0.1f &&
+                       next.bakeTime < CurrentBakeTime;
+            }
+
+            case UpgradeType.PermanentProfit:
+            {
+                var next = GetNextProfitUpgrade();
+
+                return productItem != null &&
+                       next != null &&
+                       next.cost > 0 &&
+                       !float.IsNaN(next.multiplier) &&
+                       !float.IsInfinity(next.multiplier) &&
+                       next.multiplier > CurrentProfitMultiplier;
+            }
+
+            default:
+                return false;
+        }
+    }
+
+    public bool CanUpgrade(UpgradeType type)
+    {
+        if (!IsUpgradeValid(type))
+            return false;
+
+        PlayerInventory inventory = PlayerInventory.Instance;
+
+        if (inventory == null)
+            return false;
+
+        int remaining = GetRemainingCost(type);
+
+        return remaining == 0 ||
+               inventory.Has(GetRequiredItem(type), remaining);
+    }
+
+    public bool CanUpgradePrice() =>
+        CanUpgrade(UpgradeType.ProductPrice);
+
+    public bool CanUpgradeBaking() =>
+        CanUpgrade(UpgradeType.BakingSpeed);
+
+    public bool CanUpgradeProfit() =>
+        CanUpgrade(UpgradeType.PermanentProfit);
+
+    // ------------------------------------------------ Partial payment
+
+    /// <summary>
+    /// Pays part of the next upgrade.
+    /// Completes the upgrade automatically when fully paid.
+    /// </summary>
+    public int PayUpgrade(UpgradeType type, int requestedAmount)
+    {
+        if (!IsUpgradeValid(type))
+            return 0;
+
+        PlayerInventory inventory = PlayerInventory.Instance;
+
+        if (inventory == null)
+            return 0;
+
+        ItemData currency = GetRequiredItem(type);
+
+        int remaining = GetRemainingCost(type);
+
+        // Handles upgrades with zero remaining cost.
+        if (remaining == 0)
+        {
+            CompleteUpgrade(type);
+            return 0;
+        }
+
+        int amount = Mathf.Min(
+            Mathf.Max(0, requestedAmount),
+            remaining,
+            inventory.GetCount(currency));
+
+        if (amount <= 0)
+            return 0;
+
+        if (!inventory.TryRemove(currency, amount))
+            return 0;
+
+        SetPaid(type, GetPaid(type) + amount);
+
+        SaveManager.MarkDirty();
+
+        if (GetRemainingCost(type) == 0)
+        {
+            CompleteUpgrade(type);
+        }
+        else
+        {
+            PaymentChanged?.Invoke(type);
+        }
+
+        return amount;
+    }
+
+    // ------------------------------------------------ Full purchase compatibility
+
+    /// <summary>
+    /// Pays the full remaining cost immediately.
+    /// Existing editor tests remain supported.
+    /// </summary>
+    public bool TryUpgrade(UpgradeType type)
+    {
+        if (!CanUpgrade(type))
+            return false;
+
+        int previousLevel = GetLevel(type);
+
+        PayUpgrade(type, GetRemainingCost(type));
+
+        return GetLevel(type) > previousLevel;
+    }
+
+    public bool TryUpgradePrice() =>
+        TryUpgrade(UpgradeType.ProductPrice);
+
+    public bool TryUpgradeBaking() =>
+        TryUpgrade(UpgradeType.BakingSpeed);
+
+    public bool TryUpgradeProfit() =>
+        TryUpgrade(UpgradeType.PermanentProfit);
+
+    // ------------------------------------------------ Complete upgrade
+
+    private void CompleteUpgrade(UpgradeType type)
+    {
+        if (!IsUpgradeValid(type) ||
+            GetRemainingCost(type) > 0)
+            return;
+
+        int thresholdInterval = 0;
+
+        switch (type)
+        {
+            case UpgradeType.ProductPrice:
+                PriceLevel++;
+                thresholdInterval = PriceThresholdInterval;
+                break;
+
+            case UpgradeType.BakingSpeed:
+                BakingLevel++;
+                ApplyBakingUpgrade();
+                thresholdInterval = BakingThresholdInterval;
+                break;
+
+            case UpgradeType.PermanentProfit:
+                ProfitLevel++;
+                break;
+        }
+
+        // Start the next upgrade with no payment.
+        SetPaid(type, 0);
+
+        SaveManager.MarkDirty();
+
+        NotifyUpgrade(
+            type,
+            GetLevel(type),
+            thresholdInterval);
+
+        PaymentChanged?.Invoke(type);
+
+#if UNITY_EDITOR
+        Debug.Log(
+            $"[StandUpgrade] {name} | {type} upgraded " +
+            $"to Level {GetLevel(type)}",
+            this);
+#endif
+    }
+
+    // ------------------------------------------------ Thresholds
 
     public int PriceThresholdInterval =>
         data != null
@@ -277,346 +652,7 @@ public class StandUpgrade : MonoBehaviour, ISaveable
             BakingLevel + 1,
             BakingThresholdInterval);
 
-    // ------------------------------------------------ Events
-
-    public event Action Upgraded;
-
-    public event Action<UpgradeType, int> UpgradePurchased;
-
-    public event Action<UpgradeType, int> ThresholdReached;
-
-    private OvenStand oven;
-
-    private static readonly List<StandUpgrade> activeStands =
-        new List<StandUpgrade>();
-
-    [RuntimeInitializeOnLoadMethod(
-        RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics()
-    {
-        activeStands.Clear();
-    }
-
-    private void Awake()
-    {
-        EnsureInitialized();
-
-        if (data == null)
-        {
-            Debug.LogError(
-                $"[StandUpgrade] {name}: Upgrade Data is missing.",
-                this);
-        }
-
-        if (productItem == null)
-        {
-            Debug.LogError(
-                $"[StandUpgrade] {name}: Product Item is missing.",
-                this);
-        }
-
-        if (moneyItem == null)
-        {
-            Debug.LogError(
-                $"[StandUpgrade] {name}: Money Item is missing.",
-                this);
-        }
-
-        if (string.IsNullOrWhiteSpace(SaveId))
-        {
-            Debug.LogError(
-                $"[StandUpgrade] {name}: Oven Save ID is missing.",
-                this);
-        }
-    }
-
-    /// <summary>
-    /// SaveManager may access an inactive stand before Awake.
-    /// Initialize references without resetting saved levels.
-    /// </summary>
-    private void EnsureInitialized()
-    {
-        if (oven == null)
-            oven = GetComponent<OvenStand>();
-    }
-
-    private void OnEnable()
-    {
-        foreach (StandUpgrade stand in activeStands)
-        {
-            if (stand != null &&
-                stand != this &&
-                productItem != null &&
-                stand.ProductItem == productItem)
-            {
-                Debug.LogWarning(
-                    $"[StandUpgrade] Multiple active stands use " +
-                    $"the same product: {productItem.displayName}.",
-                    this);
-
-                break;
-            }
-        }
-
-        if (!activeStands.Contains(this))
-            activeStands.Add(this);
-    }
-
-    private void OnDisable()
-    {
-        activeStands.Remove(this);
-    }
-
-    // ------------------------------------------------ Price queries
-
-    public StandUpgradeData.PriceUpgradeLevel GetNextPriceUpgrade()
-    {
-        return data != null
-            ? data.GetNextPriceUpgrade(PriceLevel)
-            : null;
-    }
-
-    public bool CanUpgradePrice()
-    {
-        if (!isActiveAndEnabled ||
-            productItem == null ||
-            moneyItem == null)
-            return false;
-
-        StandUpgradeData.PriceUpgradeLevel next =
-            GetNextPriceUpgrade();
-
-        if (next == null || next.cost < 0)
-            return false;
-
-        PlayerInventory inventory = PlayerInventory.Instance;
-
-        if (inventory == null)
-            return false;
-
-        return next.cost == 0 ||
-               inventory.Has(moneyItem, next.cost);
-    }
-
-    // ------------------------------------------------ Price purchase
-
-    public bool TryUpgradePrice()
-    {
-        if (!CanUpgradePrice())
-            return false;
-
-        StandUpgradeData.PriceUpgradeLevel next =
-            GetNextPriceUpgrade();
-
-        PlayerInventory inventory = PlayerInventory.Instance;
-
-        if (next.cost > 0 &&
-            !inventory.TryRemove(moneyItem, next.cost))
-            return false;
-
-        PriceLevel++;
-
-        NotifyUpgrade(
-            UpgradeType.ProductPrice,
-            PriceLevel,
-            PriceThresholdInterval);
-
-#if UNITY_EDITOR
-        Debug.Log(
-            $"[StandUpgrade] {name} | " +
-            $"Price Level: {PriceLevel}/{MaxPriceLevel} | " +
-            $"New Selling Price: {CurrentSellPrice}",
-            this);
-#endif
-
-        return true;
-    }
-
-    // ------------------------------------------------ Baking queries
-
-    public StandUpgradeData.BakingUpgradeLevel GetNextBakingUpgrade()
-    {
-        return data != null
-            ? data.GetNextBakingUpgrade(BakingLevel)
-            : null;
-    }
-
-    public bool CanUpgradeBaking()
-    {
-        EnsureInitialized();
-
-        if (!isActiveAndEnabled ||
-            oven == null ||
-            moneyItem == null)
-            return false;
-
-        StandUpgradeData.BakingUpgradeLevel next =
-            GetNextBakingUpgrade();
-
-        if (next == null ||
-            next.cost < 0 ||
-            next.bakeTime < 0.1f)
-            return false;
-
-        if (next.bakeTime >= CurrentBakeTime)
-            return false;
-
-        PlayerInventory inventory = PlayerInventory.Instance;
-
-        if (inventory == null)
-            return false;
-
-        return next.cost == 0 ||
-               inventory.Has(moneyItem, next.cost);
-    }
-
-    // ------------------------------------------------ Baking purchase
-
-    public bool TryUpgradeBaking()
-    {
-        if (!CanUpgradeBaking())
-            return false;
-
-        StandUpgradeData.BakingUpgradeLevel next =
-            GetNextBakingUpgrade();
-
-        PlayerInventory inventory = PlayerInventory.Instance;
-
-        if (next.cost > 0 &&
-            !inventory.TryRemove(moneyItem, next.cost))
-            return false;
-
-        BakingLevel++;
-
-        ApplyBakingUpgrade();
-
-        NotifyUpgrade(
-            UpgradeType.BakingSpeed,
-            BakingLevel,
-            BakingThresholdInterval);
-
-#if UNITY_EDITOR
-        Debug.Log(
-            $"[StandUpgrade] {name} | " +
-            $"Baking Level: {BakingLevel}/{MaxBakingLevel} | " +
-            $"New Bake Time: {CurrentBakeTime:F2}s",
-            this);
-#endif
-
-        return true;
-    }
-
-    private void ApplyBakingUpgrade()
-    {
-        EnsureInitialized();
-
-        if (oven == null)
-            return;
-
-        oven.SetBakeTime(CurrentBakeTime);
-    }
-
-    // ------------------------------------------------ Profit queries
-
-    public StandUpgradeData.ProfitUpgradeLevel GetNextProfitUpgrade()
-    {
-        return data != null
-            ? data.GetNextProfitUpgrade(ProfitLevel)
-            : null;
-    }
-
-    public bool CanUpgradeProfit()
-    {
-        if (!isActiveAndEnabled ||
-            productItem == null)
-            return false;
-
-        StandUpgradeData.ProfitUpgradeLevel next =
-            GetNextProfitUpgrade();
-
-        if (next == null ||
-            next.requiredItem == null ||
-            next.cost <= 0)
-            return false;
-
-        if (float.IsNaN(next.multiplier) ||
-            float.IsInfinity(next.multiplier) ||
-            next.multiplier <= CurrentProfitMultiplier)
-            return false;
-
-        PlayerInventory inventory = PlayerInventory.Instance;
-
-        if (inventory == null)
-            return false;
-
-        return inventory.Has(
-            next.requiredItem,
-            next.cost);
-    }
-
-    // ------------------------------------------------ Profit purchase
-
-    public bool TryUpgradeProfit()
-    {
-        if (!CanUpgradeProfit())
-            return false;
-
-        StandUpgradeData.ProfitUpgradeLevel next =
-            GetNextProfitUpgrade();
-
-        PlayerInventory inventory = PlayerInventory.Instance;
-
-        if (!inventory.TryRemove(
-                next.requiredItem,
-                next.cost))
-            return false;
-
-        ProfitLevel++;
-
-        NotifyUpgrade(
-            UpgradeType.PermanentProfit,
-            ProfitLevel,
-            0);
-
-#if UNITY_EDITOR
-        Debug.Log(
-            $"[StandUpgrade] {name} | " +
-            $"Profit Level: {ProfitLevel}/{MaxProfitLevel} | " +
-            $"Multiplier: x{CurrentProfitMultiplier:F2} | " +
-            $"New Selling Price: {CurrentSellPrice}",
-            this);
-#endif
-
-        return true;
-    }
-
-    // ------------------------------------------------ Final price calculation
-
-    private static int CalculateFinalPrice(
-        int productPrice,
-        float multiplier)
-    {
-        productPrice = Mathf.Max(0, productPrice);
-        multiplier = Mathf.Max(1f, multiplier);
-
-        double finalPrice =
-            (double)productPrice * multiplier;
-
-        if (finalPrice >= int.MaxValue)
-            return int.MaxValue;
-
-        return Mathf.Max(
-            0,
-            (int)Math.Round(
-                finalPrice,
-                MidpointRounding.ToEven));
-    }
-
-    // ------------------------------------------------ Threshold logic
-
-    private static bool IsThresholdLevel(
-        int level,
-        int interval)
+    private static bool IsThresholdLevel(int level, int interval)
     {
         return level > 0 &&
                interval > 0 &&
@@ -624,92 +660,53 @@ public class StandUpgrade : MonoBehaviour, ISaveable
     }
 
     private static int GetNextThresholdLevel(
-        int currentLevel,
-        int maxLevel,
-        int interval)
+        int current, int max, int interval)
     {
         interval = Mathf.Max(1, interval);
 
-        if (currentLevel >= maxLevel)
+        if (current >= max)
             return 0;
 
-        int nextLevel =
-            ((currentLevel / interval) + 1) * interval;
+        int next = ((current / interval) + 1) * interval;
 
-        return nextLevel <= maxLevel
-            ? nextLevel
-            : 0;
+        return next <= max ? next : 0;
     }
 
     private static float GetThresholdProgress(
-        int currentLevel,
-        int maxLevel,
-        int interval)
+        int current, int max, int interval)
     {
-        interval = Mathf.Max(1, interval);
-
-        if (maxLevel <= 0)
+        if (max <= 0)
             return 0f;
 
-        if (currentLevel >= maxLevel)
+        if (current >= max)
             return 1f;
 
-        int previousThreshold =
-            (currentLevel / interval) * interval;
+        interval = Mathf.Max(1, interval);
 
-        int targetLevel = Mathf.Min(
-            previousThreshold + interval,
-            maxLevel);
-
-        int requiredLevels =
-            targetLevel - previousThreshold;
-
-        if (requiredLevels <= 0)
-            return 1f;
-
-        int completedLevels =
-            currentLevel - previousThreshold;
+        int previous = (current / interval) * interval;
+        int target = Mathf.Min(previous + interval, max);
 
         return Mathf.Clamp01(
-            (float)completedLevels / requiredLevels);
+            (float)(current - previous) /
+            Mathf.Max(1, target - previous));
     }
-
-    // ------------------------------------------------ Upgrade notification
 
     private void NotifyUpgrade(
         UpgradeType type,
-        int newLevel,
+        int level,
         int thresholdInterval)
     {
-        // Save every successful upgrade, including free upgrades.
-        SaveManager.MarkDirty();
-
-        bool reachedThreshold =
-            IsThresholdLevel(
-                newLevel,
-                thresholdInterval);
-
-        if (reachedThreshold)
+        if (IsThresholdLevel(level, thresholdInterval))
         {
             PlayThresholdEffects();
-
-            ThresholdReached?.Invoke(type, newLevel);
-
-#if UNITY_EDITOR
-            Debug.Log(
-                $"[StandUpgrade] {name} | " +
-                $"THRESHOLD REACHED! | " +
-                $"{type} | Level {newLevel}",
-                this);
-#endif
+            ThresholdReached?.Invoke(type, level);
         }
         else
         {
             PlayUpgradeEffects();
         }
 
-        UpgradePurchased?.Invoke(type, newLevel);
-
+        UpgradePurchased?.Invoke(type, level);
         Upgraded?.Invoke();
     }
 
@@ -722,12 +719,10 @@ public class StandUpgrade : MonoBehaviour, ISaveable
 
         foreach (StandUpgrade stand in activeStands)
         {
-            if (stand == null ||
-                !stand.isActiveAndEnabled ||
-                stand.Data == null)
-                continue;
-
-            if (stand.ProductItem == item)
+            if (stand != null &&
+                stand.isActiveAndEnabled &&
+                stand.Data != null &&
+                stand.ProductItem == item)
                 return stand;
         }
 
@@ -748,32 +743,24 @@ public class StandUpgrade : MonoBehaviour, ISaveable
 
     private void PlayThresholdEffects()
     {
-        AudioClip sound = thresholdSFX != null
-            ? thresholdSFX
-            : upgradeSFX;
-
-        ParticleSystem effect = thresholdVFX != null
-            ? thresholdVFX
-            : upgradeVFX;
-
-        Color color = thresholdVFX != null
-            ? thresholdVFXColor
-            : upgradeVFXColor;
-
-        SoundPlayer.Play(sound);
+        SoundPlayer.Play(
+            thresholdSFX != null
+                ? thresholdSFX
+                : upgradeSFX);
 
         VfxSpawner.Spawn(
-            effect,
+            thresholdVFX != null
+                ? thresholdVFX
+                : upgradeVFX,
             transform.position,
-            color,
+            thresholdVFX != null
+                ? thresholdVFXColor
+                : upgradeVFXColor,
             thresholdVFXScale);
     }
 
     // ------------------------------------------------ Save / Load
 
-    /// <summary>
-    /// Resets all upgrades when starting a new game.
-    /// </summary>
     public void OnNewGame()
     {
         EnsureInitialized();
@@ -782,23 +769,17 @@ public class StandUpgrade : MonoBehaviour, ISaveable
         BakingLevel = 0;
         ProfitLevel = 0;
 
+        PricePaid = 0;
+        BakingPaid = 0;
+        ProfitPaid = 0;
+
         ApplyBakingUpgrade();
     }
 
-    /// <summary>
-    /// Writes the purchased levels into the save file.
-    /// The oven's Save ID identifies this stand.
-    /// </summary>
     public void WriteTo(SaveData saveData)
     {
         if (string.IsNullOrWhiteSpace(SaveId))
-        {
-            Debug.LogWarning(
-                $"[StandUpgrade] {name}: Cannot save without an ID.",
-                this);
-
             return;
-        }
 
         if (saveData.standUpgrades == null)
         {
@@ -810,112 +791,76 @@ public class StandUpgrade : MonoBehaviour, ISaveable
             new SaveData.StandUpgradeState
             {
                 id = SaveId,
+
                 priceLevel = PriceLevel,
                 bakingLevel = BakingLevel,
-                profitLevel = ProfitLevel
+                profitLevel = ProfitLevel,
+
+                pricePaid = PricePaid,
+                bakingPaid = BakingPaid,
+                profitPaid = ProfitPaid
             });
     }
 
-    /// <summary>
-    /// Restores upgrade levels and reapplies gameplay values.
-    /// Does not charge money or play purchase effects.
-    /// </summary>
     public void LoadFrom(SaveData saveData)
     {
-        EnsureInitialized();
+        OnNewGame();
 
-        PriceLevel = 0;
-        BakingLevel = 0;
-        ProfitLevel = 0;
-
-        if (saveData.standUpgrades != null &&
-            !string.IsNullOrWhiteSpace(SaveId))
+        if (saveData.standUpgrades != null)
         {
-            foreach (SaveData.StandUpgradeState state
-                     in saveData.standUpgrades)
+            foreach (var state in saveData.standUpgrades)
             {
                 if (state == null || state.id != SaveId)
                     continue;
 
                 PriceLevel = Mathf.Clamp(
-                    state.priceLevel,
-                    0,
-                    MaxPriceLevel);
+                    state.priceLevel, 0, MaxPriceLevel);
 
                 BakingLevel = Mathf.Clamp(
-                    state.bakingLevel,
-                    0,
-                    MaxBakingLevel);
+                    state.bakingLevel, 0, MaxBakingLevel);
 
                 ProfitLevel = Mathf.Clamp(
-                    state.profitLevel,
-                    0,
-                    MaxProfitLevel);
+                    state.profitLevel, 0, MaxProfitLevel);
+
+                PricePaid = Mathf.Clamp(
+                    state.pricePaid, 0, NextPriceUpgradeCost);
+
+                BakingPaid = Mathf.Clamp(
+                    state.bakingPaid, 0, NextBakingUpgradeCost);
+
+                ProfitPaid = Mathf.Clamp(
+                    state.profitPaid, 0, NextProfitUpgradeCost);
 
                 break;
             }
         }
 
-        // Applies the restored duration while preserving progress.
         ApplyBakingUpgrade();
-
-#if UNITY_EDITOR
-        Debug.Log(
-            $"[StandUpgrade] Loaded {SaveId} | " +
-            $"Price: {PriceLevel} | " +
-            $"Baking: {BakingLevel} | " +
-            $"Profit: {ProfitLevel}",
-            this);
-#endif
     }
 
-    // ------------------------------------------------ Editor testing
+    // ------------------------------------------------ Editor tests
 
 #if UNITY_EDITOR
 
     [ContextMenu("Test / Upgrade Product Price")]
     private void TestUpgradePrice()
     {
-        if (!Application.isPlaying)
-            return;
-
-        if (!TryUpgradePrice())
-        {
-            Debug.LogWarning(
-                $"[StandUpgrade] {name}: " +
-                "Price upgrade could not be purchased.",
-                this);
-        }
+        if (Application.isPlaying)
+            TryUpgradePrice();
     }
 
     [ContextMenu("Test / Upgrade Baking Speed")]
     private void TestUpgradeBaking()
     {
-        if (!Application.isPlaying)
-            return;
-
-        if (!TryUpgradeBaking())
-        {
-            Debug.LogWarning(
-                $"[StandUpgrade] {name}: " +
-                "Baking upgrade could not be purchased.",
-                this);
-        }
+        if (Application.isPlaying)
+            TryUpgradeBaking();
     }
 
     [ContextMenu("Test / Upgrade Permanent Profit")]
     private void TestUpgradeProfit()
     {
-        if (!Application.isPlaying)
-            return;
-
-        if (!TryUpgradeProfit())
-        {
-            Debug.LogWarning(
-                $"[StandUpgrade] {name}: " +
-                "Profit upgrade could not be purchased.",
-                this);
-        }
+        if (Application.isPlaying)
+            TryUpgradeProfit();
     }
 
     [ContextMenu("Test / Show Upgrade Info")]
@@ -924,51 +869,18 @@ public class StandUpgrade : MonoBehaviour, ISaveable
         if (!Application.isPlaying)
             return;
 
-        string requiredItemName =
-            NextProfitRequiredItem != null
-                ? NextProfitRequiredItem.displayName
-                : "None";
-
         Debug.Log(
             $"[StandUpgrade] {name}\n" +
-
             $"Save ID: {SaveId}\n" +
-
-            $"--- PRODUCT PRICE ---\n" +
             $"Price Level: {PriceLevel}/{MaxPriceLevel}\n" +
-            $"Base Price: {BaseSellPrice}\n" +
-            $"Upgraded Product Price: {UpgradedProductPrice}\n" +
-            $"Final Selling Price: {CurrentSellPrice}\n" +
-            $"Next Price: {NextSellPrice}\n" +
-            $"Next Cost: {NextPriceUpgradeCost}\n" +
-            $"Can Upgrade Price: {CanUpgradePrice()}\n" +
-
-            $"--- BAKING SPEED ---\n" +
             $"Baking Level: {BakingLevel}/{MaxBakingLevel}\n" +
-            $"Base Bake Time: {BaseBakeTime:F2}s\n" +
-            $"Current Bake Time: {CurrentBakeTime:F2}s\n" +
-            $"Next Bake Time: {NextBakeTime:F2}s\n" +
-            $"Next Cost: {NextBakingUpgradeCost}\n" +
-            $"Can Upgrade Baking: {CanUpgradeBaking()}\n" +
-
-            $"--- PERMANENT PROFIT ---\n" +
             $"Profit Level: {ProfitLevel}/{MaxProfitLevel}\n" +
-            $"Current Multiplier: x{CurrentProfitMultiplier:F2}\n" +
-            $"Next Multiplier: x{NextProfitMultiplier:F2}\n" +
-            $"Next Final Price: {NextProfitSellPrice}\n" +
-            $"Next Cost: {NextProfitUpgradeCost}\n" +
-            $"Required Item: {requiredItemName}\n" +
-            $"Can Upgrade Profit: {CanUpgradeProfit()}\n" +
-
-            $"--- THRESHOLDS ---\n" +
-            $"Price Thresholds Reached: {PriceThresholdsReached}\n" +
-            $"Baking Thresholds Reached: {BakingThresholdsReached}\n" +
-            $"Next Price Threshold: {NextPriceThresholdLevel}\n" +
-            $"Next Baking Threshold: {NextBakingThresholdLevel}\n" +
-            $"Price Progress: {PriceThresholdProgress01:P0}\n" +
-            $"Baking Progress: {BakingThresholdProgress01:P0}\n" +
-            $"Next Price Is Threshold: {IsNextPriceUpgradeThreshold}\n" +
-            $"Next Baking Is Threshold: {IsNextBakingUpgradeThreshold}",
+            $"Selling Price: {CurrentSellPrice}\n" +
+            $"Bake Time: {CurrentBakeTime:F2}s\n" +
+            $"Multiplier: x{CurrentProfitMultiplier:F2}\n" +
+            $"Price Paid: {PricePaid}/{NextPriceUpgradeCost}\n" +
+            $"Baking Paid: {BakingPaid}/{NextBakingUpgradeCost}\n" +
+            $"Profit Paid: {ProfitPaid}/{NextProfitUpgradeCost}",
             this);
     }
 
