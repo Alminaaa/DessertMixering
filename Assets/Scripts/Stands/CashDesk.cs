@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The cash desk. Customers who bought a dessert line up here and wait (they never get bored).
-/// While the player stands in the payment circle behind the desk, the first customer pays:
-/// a bar above the player's head fills, then money is added and the customer leaves happy.
-/// If the player steps out, the bar starts over.
+/// Handles manual and automated customer payments.
 ///
-/// The customer pays the dessert's CURRENT price (see GetPrice).
+/// Customers wait in one shared queue.
+/// The player can take payments manually.
+/// An active cashier can take payments automatically.
 ///
-/// Put this on the root object of the cash desk.
+/// All payments are processed here to prevent
+/// duplicate payments for the same customer.
 /// </summary>
 public class CashDesk : MonoBehaviour
 {
@@ -19,14 +19,20 @@ public class CashDesk : MonoBehaviour
     [SerializeField] private ItemData moneyItem;
 
     [Header("Payment")]
-    [Tooltip("Seconds to take one payment.")]
-    [Min(0.05f)] public float paymentDuration = 0.5f;
+    [Tooltip("Seconds to take one manual payment.")]
+    [Min(0.05f)]
+    public float paymentDuration = 0.5f;
+
+    [Header("Cashier")]
+    [Tooltip("Optional automated cashier.")]
+    [SerializeField] private CashierNPC cashier;
 
     [Header("References (zone auto-filled if empty)")]
+
     [Tooltip("The payment circle behind the desk.")]
     [SerializeField] private InteractionZone zone;
 
-    [Tooltip("Where the first customer in line stands (in front of the desk).")]
+    [Tooltip("Where the first customer in line stands.")]
     [SerializeField] private Transform queueFront;
 
     [Tooltip("Distance from one queue spot to the next.")]
@@ -34,28 +40,51 @@ public class CashDesk : MonoBehaviour
         new Vector2(0f, -0.8f);
 
     [Tooltip("Queue spots. Extra customers wait at the last spot.")]
-    [SerializeField, Min(1)] private int maxQueueSlots = 10;
+    [SerializeField, Min(1)]
+    private int maxQueueSlots = 10;
 
-    [Tooltip("Where paid customers walk to and disappear (usually CustomerEntry).")]
+    [Tooltip("Where paid customers walk to and disappear.")]
     [SerializeField] private Transform exitPoint;
 
-    [Tooltip("Optional corner points from the desk to the exit, in walking order.")]
+    [Tooltip("Optional corner points from the desk to the exit.")]
     [SerializeField] private List<Transform> exitPathPoints =
         new List<Transform>();
 
     [Header("Visuals")]
-    [Tooltip("Small sprite prefab for the flying money (ItemVisual).")]
+
+    [Tooltip("Small sprite prefab for the flying money.")]
     [SerializeField] private SpriteRenderer itemVisualPrefab;
 
-    [SerializeField, Min(0.05f)] private float flyDuration = 0.35f;
-    [SerializeField] private int flyingSortingOrder = 20;
+    [SerializeField, Min(0.05f)]
+    private float flyDuration = 0.35f;
 
-    [SerializeField] private AudioClip paySFX;
+    [SerializeField]
+    private int flyingSortingOrder = 20;
+
+    [SerializeField]
+    private AudioClip paySFX;
 
     public IReadOnlyList<Customer> Queue => queue;
 
-    private float payTimer;
+    public bool HasCashier =>
+        cashier != null &&
+        cashier.IsAvailable;
+
+    public bool IsManualPaymentActive =>
+        zone != null &&
+        zone.IsPlayerInside;
+
+    public bool IsAutomaticPaymentActive =>
+        HasCashier &&
+        !IsManualPaymentActive;
+
+    public bool IsProcessingPayment { get; private set; }
+
+    public float PaymentProgress01 { get; private set; }
+
     private bool showingBar;
+
+    private Customer processingCustomer;
 
     private readonly List<Customer> queue =
         new List<Customer>();
@@ -82,17 +111,21 @@ public class CashDesk : MonoBehaviour
     /// </summary>
     public void Enqueue(Customer customer)
     {
-        if (customer == null || queue.Contains(customer))
+        if (customer == null ||
+            queue.Contains(customer))
             return;
 
         queue.Add(customer);
-        customer.JoinQueue(GetSlotPosition(queue.Count - 1));
+
+        customer.JoinQueue(
+            GetSlotPosition(queue.Count - 1));
     }
 
+    // ------------------------------------------------ Price
+
     /// <summary>
-    /// The price a customer pays for one dessert right now.
-    /// Uses stand upgrades when available.
-    /// Otherwise uses the original ItemData selling price.
+    /// Returns the current selling price,
+    /// including stand upgrades.
     /// </summary>
     public static int GetPrice(ItemData item)
     {
@@ -111,52 +144,118 @@ public class CashDesk : MonoBehaviour
     private void Update()
     {
         CleanUpQueue();
+
         UpdatePayment(Time.deltaTime);
     }
 
+    // ------------------------------------------------ Payment
+
     private void UpdatePayment(float dt)
     {
-        Customer front = queue.Count > 0 ? queue[0] : null;
+        Customer front =
+            queue.Count > 0
+                ? queue[0]
+                : null;
 
-        bool canPay = front != null
-            && front.CurrentState == Customer.State.Waiting
-            && zone != null
-            && zone.IsPlayerInside;
+        bool manualPayment =
+            IsManualPaymentActive;
+
+        bool automaticPayment =
+            HasCashier;
+
+        PlayerInventory inventory =
+            PlayerInventory.Instance;
+
+        bool canPay =
+            front != null &&
+            front.CurrentState == Customer.State.Waiting &&
+            inventory != null &&
+            moneyItem != null &&
+            (manualPayment || automaticPayment);
 
         if (!canPay)
         {
-            // Player left (or nobody is waiting): the payment starts over.
-            payTimer = 0f;
-            HideBar();
+            ResetPayment();
             return;
         }
 
-        payTimer += dt;
-        ShowBar(payTimer / paymentDuration);
+        // A new customer always starts a new payment.
+        if (processingCustomer != front)
+        {
+            ResetPayment();
 
-        if (payTimer < paymentDuration)
+            processingCustomer = front;
+        }
+
+        IsProcessingPayment = true;
+
+        // Manual payment takes priority when the player
+        // is inside the payment zone.
+        float duration = manualPayment
+            ? Mathf.Max(0.05f, paymentDuration)
+            : cashier.PaymentDuration;
+
+        // Normalized progress allows a safe transition
+        // between manual and automated payment.
+        PaymentProgress01 = Mathf.Clamp01(
+            PaymentProgress01 + dt / duration);
+
+        if (manualPayment)
+        {
+            ShowBar(PaymentProgress01);
+        }
+        else
+        {
+            HideBar();
+        }
+
+        if (PaymentProgress01 < 1f)
             return;
 
-        payTimer = 0f;
-        HideBar();
-        TakePayment(front);
+        // Only one payment is processed for this customer.
+        bool paymentSucceeded =
+            TakePayment(front, inventory, manualPayment);
+
+        if (paymentSucceeded)
+        {
+            ResetPayment();
+        }
     }
 
-    private void TakePayment(Customer customer)
+    private bool TakePayment(
+        Customer customer,
+        PlayerInventory player,
+        bool manualPayment)
     {
-        PlayerInventory player = zone.Player;
+        if (customer == null ||
+            player == null ||
+            moneyItem == null)
+            return false;
+
+        // Only the current front customer may pay.
+        if (queue.Count == 0 ||
+            queue[0] != customer)
+            return false;
+
         int amount = GetPrice(customer.CarriedItem);
 
-        // Money is added right away; the flying coin is only a visual.
-        if (player != null && moneyItem != null && amount > 0)
+        // Real inventory transaction.
+        if (amount > 0)
         {
-            player.TryAdd(moneyItem, amount);
+            if (!player.TryAdd(moneyItem, amount))
+                return false;
+
+            // Flying money is visual only.
+            Transform target = manualPayment
+                ? player.transform
+                : cashier.transform;
 
             ItemFlyer.Spawn(
                 itemVisualPrefab,
                 moneyItem,
-                customer.transform.position + Vector3.up * 0.8f,
-                player.transform,
+                customer.transform.position +
+                    Vector3.up * 0.8f,
+                target,
                 Vector3.up * 0.6f,
                 flyDuration,
                 0.5f,
@@ -167,15 +266,34 @@ public class CashDesk : MonoBehaviour
         SoundPlayer.Play(paySFX, 1f, 0.1f);
 
         queue.Remove(customer);
-        customer.Leave(BuildExitRoute(), false);
+
+        customer.Leave(
+            BuildExitRoute(),
+            false);
+
         RefreshSlots();
+
+        return true;
+    }
+
+    private void ResetPayment()
+    {
+        PaymentProgress01 = 0f;
+
+        IsProcessingPayment = false;
+
+        processingCustomer = null;
+
+        HideBar();
     }
 
     // ------------------------------------------------ Queue
 
     private Vector3 GetSlotPosition(int index)
     {
-        int slot = Mathf.Min(index, maxQueueSlots - 1);
+        int slot = Mathf.Min(
+            index,
+            maxQueueSlots - 1);
 
         return queueFront.position +
                (Vector3)(queueSpacing * slot);
@@ -184,12 +302,16 @@ public class CashDesk : MonoBehaviour
     private void RefreshSlots()
     {
         for (int i = 0; i < queue.Count; i++)
-            queue[i].MoveToSlot(GetSlotPosition(i));
+        {
+            queue[i].MoveToSlot(
+                GetSlotPosition(i));
+        }
     }
 
     private List<Vector3> BuildExitRoute()
     {
-        List<Vector3> route = new List<Vector3>();
+        List<Vector3> route =
+            new List<Vector3>();
 
         foreach (Transform point in exitPathPoints)
         {
@@ -219,14 +341,17 @@ public class CashDesk : MonoBehaviour
             RefreshSlots();
     }
 
-    // ------------------------------------------------ Bar above the player
+    // ------------------------------------------------ Player progress bar
 
     private void ShowBar(float progress)
     {
         if (PlayerProgressBar.Instance == null)
             return;
 
-        PlayerProgressBar.Instance.Show(this, progress);
+        PlayerProgressBar.Instance.Show(
+            this,
+            progress);
+
         showingBar = true;
     }
 
@@ -238,27 +363,34 @@ public class CashDesk : MonoBehaviour
         showingBar = false;
 
         if (PlayerProgressBar.Instance != null)
+        {
             PlayerProgressBar.Instance.Hide(this);
+        }
     }
 
     private void OnDisable()
     {
-        HideBar();
+        ResetPayment();
     }
 
 #if UNITY_EDITOR
-    // Yellow = queue spots, cyan = path to the exit.
+
     private void OnDrawGizmosSelected()
     {
+        // Yellow = customer queue positions.
         if (queueFront != null)
         {
             Gizmos.color = Color.yellow;
 
             for (int i = 0; i < maxQueueSlots; i++)
+            {
                 Gizmos.DrawWireSphere(
-                    GetSlotPosition(i), 0.2f);
+                    GetSlotPosition(i),
+                    0.2f);
+            }
         }
 
+        // Cyan = customer exit route.
         if (exitPoint == null)
             return;
 
@@ -273,12 +405,21 @@ public class CashDesk : MonoBehaviour
             if (point == null)
                 continue;
 
-            Gizmos.DrawLine(previous, point.position);
+            Gizmos.DrawLine(
+                previous,
+                point.position);
+
             previous = point.position;
         }
 
-        Gizmos.DrawLine(previous, exitPoint.position);
-        Gizmos.DrawWireSphere(exitPoint.position, 0.3f);
+        Gizmos.DrawLine(
+            previous,
+            exitPoint.position);
+
+        Gizmos.DrawWireSphere(
+            exitPoint.position,
+            0.3f);
     }
+
 #endif
 }
