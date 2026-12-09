@@ -112,8 +112,8 @@ MonoBehaviour:
   flyDuration: 0.5
   flyHeight: 0.25
   targetOffset: {x: 0, y: 0.2}
-  pickupSFX: {fileID: 0}
-  pickupSFXVolume: 1
+  pickupSFX: {fileID: 8300000, guid: 75805c0589359074c97622b418a88170, type: 3}
+  pickupSFXVolume: 0.319
 --- !u!893571522 &2830342702954125581
 CustomCollider2D:
   m_ObjectHideFlags: 0
