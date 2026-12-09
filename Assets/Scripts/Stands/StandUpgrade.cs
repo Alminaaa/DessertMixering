@@ -6,6 +6,8 @@ using UnityEngine;
 /// <summary>
 /// Owns the price level, partial payments and
 /// progression limits of one product stand.
+///
+/// Levels follow the design table: the game starts at level 1 (row 1).
 /// </summary>
 [RequireComponent(typeof(OvenStand))]
 public class StandUpgrade : MonoBehaviour, ISaveable
@@ -24,13 +26,13 @@ public class StandUpgrade : MonoBehaviour, ISaveable
 
     [Header("Progression Limits")]
 
-    [Tooltip("Maximum obtainable level in this kitchen.")]
-    [SerializeField, Min(0)]
+    [Tooltip("Highest level this product can ever reach in this kitchen.")]
+    [SerializeField, Min(1)]
     private int kitchenLevelLimit = 30;
 
-    [Tooltip("Maximum level currently available to the player.")]
-    [SerializeField, Min(0)]
-    private int unlockedPriceLevelLimit = 30;
+    [Tooltip("Highest level the player may reach right now. Quests raise it.")]
+    [SerializeField, Min(1)]
+    private int unlockedPriceLevelLimit = 10;
 
     [Header("Effects (Optional)")]
     [SerializeField] private AudioClip upgradeSFX;
@@ -41,7 +43,10 @@ public class StandUpgrade : MonoBehaviour, ISaveable
     public ItemData ProductItem => productItem;
     public ItemData MoneyItem => moneyItem;
 
-    public int PriceLevel { get; private set; }
+    /// <summary>The level every product starts at (row 1 of the table).</summary>
+    public const int StartLevel = 1;
+
+    public int PriceLevel { get; private set; } = StartLevel;
     public int PricePaid { get; private set; }
 
     // ------------------------------------------------ Level limits
@@ -52,13 +57,13 @@ public class StandUpgrade : MonoBehaviour, ISaveable
     public int MaxPriceLevel =>
         Mathf.Clamp(
             kitchenLevelLimit,
-            0,
-            DataMaxPriceLevel);
+            StartLevel,
+            Mathf.Max(StartLevel, DataMaxPriceLevel));
 
     public int UnlockedPriceLevelLimit =>
         Mathf.Clamp(
             unlockedPriceLevelLimit,
-            0,
+            StartLevel,
             MaxPriceLevel);
 
     public bool IsPriceMaxed =>
@@ -83,12 +88,17 @@ public class StandUpgrade : MonoBehaviour, ISaveable
             : BaseSellPrice;
 
     public int NextSellPrice =>
-        GetNextPriceUpgrade() != null
-            ? Mathf.Max(0, GetNextPriceUpgrade().sellPrice)
+        !IsPriceMaxed && data != null
+            ? data.GetSellPrice(
+                PriceLevel + 1,
+                CurrentSellPrice)
             : CurrentSellPrice;
 
+    /// <summary>Cost to go from the current level to the next one.</summary>
     public int NextPriceUpgradeCost =>
-        Mathf.Max(0, GetNextPriceUpgrade()?.cost ?? 0);
+        !IsPriceMaxed && data != null
+            ? data.GetUpgradeCost(PriceLevel)
+            : 0;
 
     public int RemainingCost =>
         Mathf.Max(0, NextPriceUpgradeCost - PricePaid);
@@ -110,14 +120,11 @@ public class StandUpgrade : MonoBehaviour, ISaveable
             if (IsPriceMaxed || IsPriceLocked)
                 return false;
 
-            var next = GetNextPriceUpgrade();
-
             return isActiveAndEnabled &&
+                   data != null &&
                    productItem != null &&
                    moneyItem != null &&
-                   next != null &&
-                   next.cost >= 0 &&
-                   next.sellPrice >= CurrentSellPrice;
+                   NextSellPrice >= CurrentSellPrice;
         }
     }
 
@@ -211,7 +218,7 @@ public class StandUpgrade : MonoBehaviour, ISaveable
 
         unlockedPriceLevelLimit = Mathf.Clamp(
             newLimit,
-            0,
+            StartLevel,
             MaxPriceLevel);
 
         if (previousLimit == UnlockedPriceLevelLimit)
@@ -248,14 +255,6 @@ public class StandUpgrade : MonoBehaviour, ISaveable
         }
 
         return null;
-    }
-
-    public StandUpgradeData.PriceUpgradeLevel GetNextPriceUpgrade()
-    {
-        if (data == null || IsPriceMaxed)
-            return null;
-
-        return data.GetNextPriceUpgrade(PriceLevel);
     }
 
     // ------------------------------------------------ Payment
@@ -362,7 +361,7 @@ public class StandUpgrade : MonoBehaviour, ISaveable
 
     public void OnNewGame()
     {
-        PriceLevel = 0;
+        PriceLevel = StartLevel;
         PricePaid = 0;
     }
 
@@ -400,11 +399,17 @@ public class StandUpgrade : MonoBehaviour, ISaveable
                 state.id != SaveId)
                 continue;
 
+            // Saves older than version 7 started counting at 0.
+            int savedLevel =
+                saveData.version < SaveData.FirstVersionWithLevelsFromOne
+                    ? state.priceLevel + 1
+                    : state.priceLevel;
+
             // Never clamp purchased levels to the
             // temporary progression limit.
             PriceLevel = Mathf.Clamp(
-                state.priceLevel,
-                0,
+                savedLevel,
+                StartLevel,
                 MaxPriceLevel);
 
             PricePaid = Mathf.Clamp(

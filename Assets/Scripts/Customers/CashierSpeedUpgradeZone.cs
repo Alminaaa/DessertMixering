@@ -81,7 +81,7 @@ public class CashierSpeedUpgradeZone : MonoBehaviour
         SetText(costLabel, cashier.IsMaxed ? "MAX" : cashier.IsLocked ? "LOCKED" : !cashier.HasValidUpgrade ? "N/A" : cashier.RemainingCost.ToString());
         SetText(titleLabel, "SPEED");
         SetText(levelLabel, $"Lv. {cashier.SpeedLevel}/{cashier.UnlockedSpeedLevelLimit}");
-        SetText(valueLabel, cashier.IsLocked || cashier.IsMaxed ? cashier.PaymentDuration.ToString("0.##") + "s" : $"{cashier.PaymentDuration:0.##}s → {cashier.NextPaymentDuration:0.##}s");
+        SetText(valueLabel, cashier.IsLocked || cashier.IsMaxed ? cashier.PaymentDuration.ToString("0.##") + "s" : $"{cashier.PaymentDuration:0.##}s > {cashier.NextPaymentDuration:0.##}s");
     }
     private static void SetText(TMP_Text label, string value) { if (label != null && label.text != value) label.text = value; }
     private void OnDisable() { accumulator = 0; nextCoinTime = 0; purchasedThisVisit = false; lastLevel = -1; }

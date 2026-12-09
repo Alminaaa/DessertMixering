@@ -277,7 +277,7 @@ public class StandUpgradeZone : MonoBehaviour
         {
             SetText(
                 valueLabel,
-                $"{standUpgrade.CurrentSellPrice} → " +
+                $"{standUpgrade.CurrentSellPrice} > " +
                 $"{standUpgrade.NextSellPrice}");
         }
     }

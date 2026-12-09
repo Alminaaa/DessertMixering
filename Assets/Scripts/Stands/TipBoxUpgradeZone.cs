@@ -81,7 +81,7 @@ public class TipBoxUpgradeZone : MonoBehaviour
         SetText(costLabel, tipBox.IsMaxed ? "MAX" : tipBox.IsLocked ? "LOCKED" : !tipBox.HasValidUpgrade ? "N/A" : tipBox.RemainingCost.ToString());
         SetText(titleLabel, "TIP");
         SetText(levelLabel, $"Lv. {tipBox.TipLevel}/{tipBox.UnlockedTipLevelLimit}");
-        SetText(valueLabel, tipBox.IsLocked || tipBox.IsMaxed ? tipBox.CurrentTipAmount.ToString() : $"{tipBox.CurrentTipAmount} → {tipBox.NextTipAmount}");
+        SetText(valueLabel, tipBox.IsLocked || tipBox.IsMaxed ? tipBox.CurrentTipAmount.ToString() : $"{tipBox.CurrentTipAmount} > {tipBox.NextTipAmount}");
     }
     private static void SetText(TMP_Text label, string value) { if (label != null && label.text != value) label.text = value; }
     private void OnDisable() { accumulator = 0; nextCoinTime = 0; purchasedThisVisit = false; lastLevel = -1; }

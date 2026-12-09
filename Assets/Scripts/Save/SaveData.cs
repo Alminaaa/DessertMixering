@@ -10,7 +10,13 @@ using System.Collections.Generic;
 public class SaveData
 {
     /// <summary>Raise this when the save format changes, so old saves can be upgraded.</summary>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
+
+    /// <summary>
+    /// From version 7, upgrade levels start at 1 (row 1 of the design table).
+    /// Older saves started at 0, so their levels are moved up by one when loading.
+    /// </summary>
+    public const int FirstVersionWithLevelsFromOne = 7;
 
     public int version = CurrentVersion;
 
