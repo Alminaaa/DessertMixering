@@ -1,30 +1,39 @@
-
 using System;
 using System.Collections.Generic;
 
+/// <summary>
+/// Everything that is written to the save file.
+/// Later parts add their own fields here (stands, unlocked areas, quests...).
+/// Only simple types and lists: this class is turned into JSON.
+/// </summary>
 [Serializable]
 public class SaveData
 {
-    public const int CurrentVersion = 3;
+    /// <summary>Raise this when the save format changes, so old saves can be upgraded.</summary>
+    public const int CurrentVersion = 4;
 
     public int version = CurrentVersion;
 
+    /// <summary>When the file was written (UTC, ISO format). Useful for offline earnings later.</summary>
     public string savedAtUtc;
 
-    public List<ItemCount> inventory =
-        new List<ItemCount>();
+    public List<ItemCount> inventory = new List<ItemCount>();
 
-    public List<OvenState> ovens =
-        new List<OvenState>();
+    public List<OvenState> ovens = new List<OvenState>();
 
-    public List<CounterState> counters =
-        new List<CounterState>();
+    public List<CounterState> counters = new List<CounterState>();
 
-    public List<UnlockZoneState> unlockZones =
-        new List<UnlockZoneState>();
+    public List<UnlockZoneState> unlockZones = new List<UnlockZoneState>();
 
-    public List<StandUpgradeState> standUpgrades =
-        new List<StandUpgradeState>();
+    public List<StandUpgradeState> standUpgrades = new List<StandUpgradeState>();
+
+    [Serializable]
+    public class StandUpgradeState
+    {
+        public string id;
+        public int priceLevel;
+        public int pricePaid;
+    }
 
     [Serializable]
     public class ItemCount
@@ -39,9 +48,7 @@ public class SaveData
         public string id;
         public int queued;
         public int cooked;
-
         public float progress;
-
         public bool hasNormalizedProgress;
         public float normalizedProgress;
     }
@@ -59,20 +66,5 @@ public class SaveData
         public string id;
         public int state;
         public int paid;
-    }
-
-    [Serializable]
-    public class StandUpgradeState
-    {
-        public string id;
-
-        public int priceLevel;
-        public int bakingLevel;
-        public int profitLevel;
-
-        // Partial upgrade payments.
-        public int pricePaid;
-        public int bakingPaid;
-        public int profitPaid;
     }
 }

@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -79,14 +80,22 @@ public class UnlockZone : MonoBehaviour, ISaveable
     [SerializeField] private string saveId = "unlock_zone";
 
     public State CurrentState { get; private set; } = State.Hidden;
+
     public int Paid { get; private set; }
+
     public int Remaining => Mathf.Max(0, cost - Paid);
-    public float Progress01 => cost > 0 ? Mathf.Clamp01((float)Paid / cost) : 1f;
+
+    public float Progress01 =>
+        cost > 0
+            ? Mathf.Clamp01((float)Paid / cost)
+            : 1f;
 
     private InteractionZone zone;
+
     private float payAccumulator;
     private float coinTimer;
     private float displayedFill;
+
     private int lastShownRemaining = -1;
 
     private void Awake()
@@ -94,7 +103,11 @@ public class UnlockZone : MonoBehaviour, ISaveable
         zone = GetComponent<InteractionZone>();
 
         if (moneyItem == null)
-            Debug.LogError($"[UnlockZone] {name}: Money Item is not set.", this);
+        {
+            Debug.LogError(
+                $"[UnlockZone] {name}: Money Item is not set.",
+                this);
+        }
     }
 
     private void Update()
@@ -102,42 +115,68 @@ public class UnlockZone : MonoBehaviour, ISaveable
         if (CurrentState != State.Visible)
             return;
 
+        // A saved partial payment can cover the entire cost after balancing.
+        // Complete only during gameplay, after all saveables have been loaded.
+        if (SaveManager.Instance != null &&
+            !SaveManager.Instance.IsLoaded)
+            return;
+
+        if (Remaining == 0)
+        {
+            Unlock();
+            return;
+        }
+
         UpdatePayment(Time.deltaTime);
-        UpdateUI(Time.deltaTime, false);
+
+        if (CurrentState == State.Visible)
+            UpdateUI(Time.deltaTime, false);
     }
 
     // ---------------------------------------------------------------- Payment
 
     private void UpdatePayment(float dt)
     {
-        if (!zone.IsPlayerInside || moneyItem == null)
+        if (zone == null ||
+            !zone.IsPlayerInside ||
+            moneyItem == null)
         {
             payAccumulator = 0f;
             return;
         }
 
         PlayerInventory player = zone.Player;
+
         if (player == null)
             return;
 
         int money = player.GetCount(moneyItem);
+
         if (money <= 0)
+        {
+            payAccumulator = 0f;
             return;
+        }
 
         // The full cost always takes about "fillDuration" seconds.
-        payAccumulator += cost / fillDuration * dt;
+        payAccumulator +=
+            cost / Mathf.Max(0.1f, fillDuration) * dt;
 
         int amount = Mathf.FloorToInt(payAccumulator);
+
         if (amount <= 0)
             return;
 
         payAccumulator -= amount;
+
         amount = Mathf.Min(amount, Remaining, money);
 
-        if (amount <= 0 || !player.TryRemove(moneyItem, amount))
+        if (amount <= 0 ||
+            !player.TryRemove(moneyItem, amount))
             return;
 
         Paid += amount;
+
         SaveManager.MarkDirty();
 
         SpawnCoin(player);
@@ -149,43 +188,73 @@ public class UnlockZone : MonoBehaviour, ISaveable
     private void SpawnCoin(PlayerInventory player)
     {
         coinTimer -= Time.deltaTime;
+
         if (coinTimer > 0f)
             return;
 
         coinTimer = coinInterval;
 
-        Vector3 landing = transform.position + (Vector3)(Random.insideUnitCircle * 0.3f);
-        ItemFlyer.Spawn(itemVisualPrefab, moneyItem, player.transform.position + Vector3.up * 0.6f,
-            null, landing, 0.3f, 0.8f, flyingSortingOrder, 0.5f);
+        Vector3 landing =
+            transform.position +
+            (Vector3)(Random.insideUnitCircle * 0.3f);
+
+        ItemFlyer.Spawn(
+            itemVisualPrefab,
+            moneyItem,
+            player.transform.position + Vector3.up * 0.6f,
+            null,
+            landing,
+            0.3f,
+            0.8f,
+            flyingSortingOrder,
+            0.5f);
 
         SoundPlayer.Play(payTickSFX, 0.6f, 0.1f);
     }
 
     // ---------------------------------------------------------------- State changes
 
-    /// <summary>Makes this zone appear. With "focus", the camera shows it.</summary>
+    /// <summary>
+    /// Makes this zone appear.
+    /// With "focus", the camera shows it.
+    /// </summary>
     public void Reveal(bool focus)
     {
         if (CurrentState != State.Hidden)
             return;
 
         CurrentState = State.Visible;
+
         ApplyState();
+
         SaveManager.MarkDirty();
 
-        if (focus && focusCameraWhenRevealed && CameraDirector.Instance != null)
+        if (focus &&
+            focusCameraWhenRevealed &&
+            CameraDirector.Instance != null)
+        {
             CameraDirector.Instance.Focus(transform.position);
+        }
     }
 
     private void Unlock()
     {
+        if (CurrentState != State.Visible)
+            return;
+
         CurrentState = State.Unlocked;
-        Paid = cost;
+
+        Paid = Mathf.Max(0, cost);
 
         SoundPlayer.Play(unlockSFX);
-        VfxSpawner.Spawn(unlockVFX, transform.position, unlockVFXColor);
 
-        // Reveal the next zones before hiding this one. The camera shows the first.
+        VfxSpawner.Spawn(
+            unlockVFX,
+            transform.position,
+            unlockVFXColor);
+
+        // Reveal the next zones before hiding this one.
+        // The camera shows the first.
         for (int i = 0; i < nextZones.Count; i++)
         {
             if (nextZones[i] != null)
@@ -193,25 +262,34 @@ public class UnlockZone : MonoBehaviour, ISaveable
         }
 
         SaveManager.MarkDirty();
+
         ApplyState();
     }
 
-    /// <summary>Shows or hides this zone and its targets to match the current state.</summary>
+    /// <summary>
+    /// Shows or hides this zone and its targets
+    /// to match the current state.
+    /// </summary>
     private void ApplyState()
     {
         foreach (GameObject target in unlockTargets)
         {
             if (target != null)
-                target.SetActive(CurrentState == State.Unlocked);
+            {
+                target.SetActive(
+                    CurrentState == State.Unlocked);
+            }
         }
 
         if (CurrentState == State.Visible)
         {
             payAccumulator = 0f;
+
             UpdateUI(0f, true);
         }
 
-        gameObject.SetActive(CurrentState == State.Visible);
+        gameObject.SetActive(
+            CurrentState == State.Visible);
     }
 
     // ---------------------------------------------------------------- UI
@@ -219,14 +297,22 @@ public class UnlockZone : MonoBehaviour, ISaveable
     private void UpdateUI(float dt, bool instant)
     {
         float target = Progress01;
-        displayedFill = instant ? target : Mathf.MoveTowards(displayedFill, target, fillSmoothing * dt);
+
+        displayedFill = instant
+            ? target
+            : Mathf.MoveTowards(
+                displayedFill,
+                target,
+                fillSmoothing * dt);
 
         if (fillImage != null)
             fillImage.fillAmount = displayedFill;
 
-        if (costLabel != null && lastShownRemaining != Remaining)
+        if (costLabel != null &&
+            lastShownRemaining != Remaining)
         {
             lastShownRemaining = Remaining;
+
             costLabel.text = Remaining.ToString();
         }
     }
@@ -236,11 +322,19 @@ public class UnlockZone : MonoBehaviour, ISaveable
     public void OnNewGame()
     {
         Paid = 0;
-        CurrentState = visibleAtStart ? State.Visible : State.Hidden;
+
+        CurrentState = visibleAtStart
+            ? State.Visible
+            : State.Hidden;
+
         ApplyState();
 
-        if (visibleAtStart && focusCameraWhenRevealed && CameraDirector.Instance != null)
+        if (visibleAtStart &&
+            focusCameraWhenRevealed &&
+            CameraDirector.Instance != null)
+        {
             CameraDirector.Instance.Focus(transform.position);
+        }
     }
 
     public void WriteTo(SaveData data)
@@ -256,42 +350,68 @@ public class UnlockZone : MonoBehaviour, ISaveable
     public void LoadFrom(SaveData data)
     {
         Paid = 0;
-        CurrentState = visibleAtStart ? State.Visible : State.Hidden;
+
+        CurrentState = visibleAtStart
+            ? State.Visible
+            : State.Hidden;
 
         if (data.unlockZones != null)
         {
             foreach (SaveData.UnlockZoneState saved in data.unlockZones)
             {
-                if (saved.id != saveId)
+                if (saved == null || saved.id != saveId)
                     continue;
 
-                CurrentState = (State)Mathf.Clamp(saved.state, 0, 2);
-                Paid = Mathf.Clamp(saved.paid, 0, cost);
+                CurrentState =
+                    (State)Mathf.Clamp(saved.state, 0, 2);
+
+                Paid = CurrentState == State.Unlocked
+                    ? Mathf.Max(0, cost)
+                    : Mathf.Clamp(
+                        saved.paid,
+                        0,
+                        Mathf.Max(0, cost));
+
                 break;
             }
         }
 
         lastShownRemaining = -1;
+        payAccumulator = 0f;
+        coinTimer = 0f;
+
         ApplyState();
     }
 
 #if UNITY_EDITOR
+
     // Shows which zones come next (yellow lines).
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
+
         foreach (UnlockZone next in nextZones)
         {
             if (next != null)
-                Gizmos.DrawLine(transform.position, next.transform.position);
+            {
+                Gizmos.DrawLine(
+                    transform.position,
+                    next.transform.position);
+            }
         }
 
         Gizmos.color = Color.green;
+
         foreach (GameObject target in unlockTargets)
         {
             if (target != null)
-                Gizmos.DrawLine(transform.position, target.transform.position);
+            {
+                Gizmos.DrawLine(
+                    transform.position,
+                    target.transform.position);
+            }
         }
     }
+
 #endif
 }
