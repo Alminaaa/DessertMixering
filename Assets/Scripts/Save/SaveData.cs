@@ -10,7 +10,7 @@ using System.Collections.Generic;
 public class SaveData
 {
     /// <summary>Raise this when the save format changes, so old saves can be upgraded.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public int version = CurrentVersion;
 
@@ -26,6 +26,16 @@ public class SaveData
     public List<UnlockZoneState> unlockZones = new List<UnlockZoneState>();
 
     public List<StandUpgradeState> standUpgrades = new List<StandUpgradeState>();
+
+    public List<TipBoxState> tipBoxes = new List<TipBoxState>();
+
+    [Serializable]
+    public class TipBoxState
+    {
+        public string id;
+        public int level;
+        public int paid;
+    }
 
     [Serializable]
     public class StandUpgradeState

@@ -15,36 +15,63 @@ MonoBehaviour:
   standName: Sutlac Oven
   standIcon: {fileID: 0}
   priceLevels:
-  - cost: 75
-    sellPrice: 18
-  - cost: 100
+  - cost: 25
+    sellPrice: 15
+  - cost: 29
+    sellPrice: 16
+  - cost: 34
+    sellPrice: 17
+  - cost: 40
+    sellPrice: 19
+  - cost: 47
     sellPrice: 21
-  - cost: 150
-    sellPrice: 24
-  - cost: 200
-    sellPrice: 27
-  - cost: 300
-    sellPrice: 35
-  bakingLevels:
+  - cost: 55
+    sellPrice: 23
+  - cost: 64
+    sellPrice: 25
   - cost: 75
-    bakeTime: 1.9
-  - cost: 100
-    bakeTime: 1.8
-  - cost: 150
-    bakeTime: 1.7
-  - cost: 200
-    bakeTime: 1.6
-  - cost: 300
-    bakeTime: 1.3
-  profitLevels:
-  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
-    cost: 750
-    multiplier: 1.5
-  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
-    cost: 1500
-    multiplier: 2
-  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
-    cost: 3000
-    multiplier: 3
-  priceThresholdInterval: 5
-  bakingThresholdInterval: 5
+    sellPrice: 27
+  - cost: 88
+    sellPrice: 29
+  - cost: 103
+    sellPrice: 32
+  - cost: 121
+    sellPrice: 35
+  - cost: 142
+    sellPrice: 38
+  - cost: 166
+    sellPrice: 41
+  - cost: 194
+    sellPrice: 45
+  - cost: 227
+    sellPrice: 49
+  - cost: 266
+    sellPrice: 53
+  - cost: 311
+    sellPrice: 58
+  - cost: 364
+    sellPrice: 63
+  - cost: 426
+    sellPrice: 69
+  - cost: 498
+    sellPrice: 75
+  - cost: 583
+    sellPrice: 82
+  - cost: 682
+    sellPrice: 89
+  - cost: 798
+    sellPrice: 97
+  - cost: 934
+    sellPrice: 106
+  - cost: 1093
+    sellPrice: 116
+  - cost: 1279
+    sellPrice: 126
+  - cost: 1496
+    sellPrice: 137
+  - cost: 1750
+    sellPrice: 149
+  - cost: 2048
+    sellPrice: 162
+  - cost: 2396
+    sellPrice: 177

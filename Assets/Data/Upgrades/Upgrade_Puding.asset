@@ -15,36 +15,63 @@ MonoBehaviour:
   standName: Puding Oven
   standIcon: {fileID: 0}
   priceLevels:
-  - cost: 50
+  - cost: 15
+    sellPrice: 10
+  - cost: 18
+    sellPrice: 11
+  - cost: 21
     sellPrice: 12
-  - cost: 75
+  - cost: 25
+    sellPrice: 13
+  - cost: 29
     sellPrice: 14
-  - cost: 100
+  - cost: 34
+    sellPrice: 15
+  - cost: 40
     sellPrice: 16
-  - cost: 150
-    sellPrice: 18
-  - cost: 200
-    sellPrice: 25
-  bakingLevels:
-  - cost: 50
-    bakeTime: 1.9
+  - cost: 47
+    sellPrice: 17
+  - cost: 55
+    sellPrice: 19
+  - cost: 64
+    sellPrice: 21
   - cost: 75
-    bakeTime: 1.8
-  - cost: 100
-    bakeTime: 1.7
-  - cost: 150
-    bakeTime: 1.6
-  - cost: 200
-    bakeTime: 1.3
-  profitLevels:
-  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
-    cost: 100
-    multiplier: 1.5
-  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
-    cost: 200
-    multiplier: 2
-  - requiredItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
-    cost: 300
-    multiplier: 3
-  priceThresholdInterval: 5
-  bakingThresholdInterval: 5
+    sellPrice: 23
+  - cost: 88
+    sellPrice: 25
+  - cost: 103
+    sellPrice: 27
+  - cost: 121
+    sellPrice: 29
+  - cost: 142
+    sellPrice: 32
+  - cost: 166
+    sellPrice: 35
+  - cost: 194
+    sellPrice: 38
+  - cost: 227
+    sellPrice: 41
+  - cost: 266
+    sellPrice: 45
+  - cost: 311
+    sellPrice: 49
+  - cost: 364
+    sellPrice: 53
+  - cost: 426
+    sellPrice: 58
+  - cost: 498
+    sellPrice: 63
+  - cost: 583
+    sellPrice: 69
+  - cost: 682
+    sellPrice: 75
+  - cost: 798
+    sellPrice: 82
+  - cost: 934
+    sellPrice: 89
+  - cost: 1093
+    sellPrice: 97
+  - cost: 1279
+    sellPrice: 106
+  - cost: 1496
+    sellPrice: 116

@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f156149406263854296378f8eb06b0bd, type: 3}
+  m_Name: Upgrade_TipBox
+  m_EditorClassIdentifier: Assembly-CSharp::TipBoxData
+  baseTipAmount: 4
+  tipLevels:
+  - cost: 60
+    tipAmount: 5
+  - cost: 70
+    tipAmount: 6
+  - cost: 82
+    tipAmount: 7
+  - cost: 96
+    tipAmount: 8
+  - cost: 112
+    tipAmount: 9
+  - cost: 131
+    tipAmount: 11
+  - cost: 153
+    tipAmount: 13
+  - cost: 179
+    tipAmount: 15
+  - cost: 209
+    tipAmount: 18
+  - cost: 245
+    tipAmount: 21
+  - cost: 287
+    tipAmount: 25
+  - cost: 336
+    tipAmount: 30
+  - cost: 393
+    tipAmount: 35
+  - cost: 460
+    tipAmount: 41
+  - cost: 538
+    tipAmount: 48

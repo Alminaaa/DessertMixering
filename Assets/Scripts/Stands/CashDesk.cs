@@ -18,6 +18,9 @@ public class CashDesk : MonoBehaviour
     [Tooltip("The money item (Money).")]
     [SerializeField] private ItemData moneyItem;
 
+    [Header("Tip Box")]
+    [SerializeField] private TipBox tipBox;
+
     [Header("Payment")]
     [Tooltip("Seconds to take one manual payment.")]
     [Min(0.05f)]
@@ -237,7 +240,13 @@ public class CashDesk : MonoBehaviour
             queue[0] != customer)
             return false;
 
-        int amount = GetPrice(customer.CarriedItem);
+        int productPrice = GetPrice(customer.CarriedItem);
+
+        int tipAmount = tipBox != null
+         ? tipBox.GetTipForSale()
+         : 0;
+
+        int amount = productPrice + tipAmount;
 
         // Real inventory transaction.
         if (amount > 0)
