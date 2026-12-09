@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdf0695f4bc810746963a05d57d6cf5b, type: 3}
+  m_Name: Upgrade_Cashier
+  m_EditorClassIdentifier: Assembly-CSharp::CashierUpgradeData
+  basePaymentDuration: 5.2
+  speedLevels:
+  - cost: 40
+    paymentDuration: 5
+  - cost: 52
+    paymentDuration: 4.9
+  - cost: 68
+    paymentDuration: 4.7
+  - cost: 88
+    paymentDuration: 4.51
+  - cost: 114
+    paymentDuration: 4.33
+  - cost: 148
+    paymentDuration: 4.16
+  - cost: 192
+    paymentDuration: 3.99
+  - cost: 250
+    paymentDuration: 3.83
+  - cost: 325
+    paymentDuration: 3.68
+  - cost: 423
+    paymentDuration: 3.53
+  - cost: 550
+    paymentDuration: 3.39
+  - cost: 715
+    paymentDuration: 3.25
+  - cost: 930
+    paymentDuration: 3.12
+  - cost: 1209
+    paymentDuration: 3
+  - cost: 1572
+    paymentDuration: 2.88
+  - cost: 2044
+    paymentDuration: 2.76
+  - cost: 2657
+    paymentDuration: 2.65
+  - cost: 3454
+    paymentDuration: 2.54
+  - cost: 4490
+    paymentDuration: 2.44
+  - cost: 5837
+    paymentDuration: 2.34
