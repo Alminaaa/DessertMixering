@@ -113,6 +113,7 @@ public class CounterStand : MonoBehaviour, ISaveable
 
         StockCount++;
         SaveManager.MarkDirty();
+        GameStats.Record(StatKeys.PlacedOnCounter, 1, dessertItem);
 
         ItemFlyer.Spawn(itemVisualPrefab, dessertItem, player.transform.position + Vector3.up * 0.5f,
             null, landing, flyDuration, flyArcHeight, flyingSortingOrder, 1f, RefreshVisuals);

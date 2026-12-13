@@ -138,6 +138,7 @@ public class OvenStand : MonoBehaviour, ISaveable
         bakeTimer = 0f;
         QueuedCount--;
         CookedCount++;
+        GameStats.Record(StatKeys.Baked, 1, cookedItem);
 
         RefreshStackVisuals();
         SoundPlayer.Play(bakedSFX, 1f, 0.05f);

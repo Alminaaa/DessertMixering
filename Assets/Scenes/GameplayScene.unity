@@ -1479,6 +1479,7 @@ GameObject:
   m_Component:
   - component: {fileID: 193060499}
   - component: {fileID: 193060498}
+  - component: {fileID: 193060500}
   m_Layer: 0
   m_Name: SaveManager
   m_TagString: Untagged
@@ -1500,7 +1501,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SaveManager
   itemDatabase: {fileID: 11400000, guid: 99df4a3659c15e74383fa24e5850cfee, type: 2}
   autoSaveInterval: 5
-  useSaveInEditor: 0
+  useSaveInEditor: 1
 --- !u!4 &193060499
 Transform:
   m_ObjectHideFlags: 0
@@ -1516,6 +1517,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &193060500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 193060497}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b87cbc3c594c444482c59f9c1bc2e78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameStats
+  moneyItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
+  logChanges: 1
 --- !u!1 &194086958
 GameObject:
   m_ObjectHideFlags: 0

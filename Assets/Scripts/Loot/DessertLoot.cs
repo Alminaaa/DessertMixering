@@ -149,6 +149,7 @@ public class DessertLoot : MonoBehaviour
         CurrentState = State.Collected;
 
         inventory.CommitReservation(item, amount);
+        GameStats.Record(StatKeys.Collected, amount, item);
         SoundPlayer.Play(pickupSFX, pickupSFXVolume, 0.05f);
 
         Destroy(gameObject);

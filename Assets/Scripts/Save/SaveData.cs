@@ -37,6 +37,16 @@ public class SaveData
 
     public List<CashierState> cashiers = new List<CashierState>();
 
+    /// <summary>Totals counted by GameStats (desserts sold, money earned...).</summary>
+    public List<StatValue> stats = new List<StatValue>();
+
+    [Serializable]
+    public class StatValue
+    {
+        public string key;
+        public long value;
+    }
+
     [Serializable]
     public class CashierState
     {

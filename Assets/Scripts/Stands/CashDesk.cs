@@ -272,6 +272,7 @@ public class CashDesk : MonoBehaviour
                 0.6f);
         }
 
+        GameStats.Record(StatKeys.Sold, 1, customer.CarriedItem);
         SoundPlayer.Play(paySFX, 1f, 0.1f);
 
         queue.Remove(customer);
