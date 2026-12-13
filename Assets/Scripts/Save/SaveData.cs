@@ -10,7 +10,7 @@ using System.Collections.Generic;
 public class SaveData
 {
     /// <summary>Raise this when the save format changes, so old saves can be upgraded.</summary>
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
 
     /// <summary>
     /// From version 7, upgrade levels start at 1 (row 1 of the design table).
@@ -39,6 +39,9 @@ public class SaveData
 
     /// <summary>Totals counted by GameStats (desserts sold, money earned...).</summary>
     public List<StatValue> stats = new List<StatValue>();
+
+    /// <summary>The tutorial mixer was picked up (MixerPickup). Added in version 8.</summary>
+    public bool mixerPicked;
 
     /// <summary>Player level and quest progress (QuestManager).</summary>
     public QuestState quest = new QuestState();

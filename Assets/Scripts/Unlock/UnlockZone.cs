@@ -81,6 +81,9 @@ public class UnlockZone : MonoBehaviour, ISaveable
 
     public State CurrentState { get; private set; } = State.Hidden;
 
+    /// <summary>Fired when the zone is fully paid during play (not when a save is loaded).</summary>
+    public event System.Action<UnlockZone> Unlocked;
+
     /// <summary>The unique save name. Quest tasks use it to find this zone.</summary>
     public string SaveId => saveId;
 
@@ -221,6 +224,12 @@ public class UnlockZone : MonoBehaviour, ISaveable
     /// Makes this zone appear.
     /// With "focus", the camera shows it.
     /// </summary>
+    /// <summary>
+    /// False when the zone sits under a turned off object (e.g. TestObjects).
+    /// The camera never shows such a zone, because the player cannot see it.
+    /// </summary>
+    private bool IsParentActive => transform.parent == null || transform.parent.gameObject.activeInHierarchy;
+
     public void Reveal(bool focus)
     {
         if (CurrentState != State.Hidden)
@@ -234,6 +243,7 @@ public class UnlockZone : MonoBehaviour, ISaveable
 
         if (focus &&
             focusCameraWhenRevealed &&
+            IsParentActive &&
             CameraDirector.Instance != null)
         {
             CameraDirector.Instance.Focus(transform.position);
@@ -267,6 +277,8 @@ public class UnlockZone : MonoBehaviour, ISaveable
         SaveManager.MarkDirty();
 
         ApplyState();
+
+        Unlocked?.Invoke(this);
     }
 
     /// <summary>
@@ -334,6 +346,7 @@ public class UnlockZone : MonoBehaviour, ISaveable
 
         if (visibleAtStart &&
             focusCameraWhenRevealed &&
+            IsParentActive &&
             CameraDirector.Instance != null)
         {
             CameraDirector.Instance.Focus(transform.position);

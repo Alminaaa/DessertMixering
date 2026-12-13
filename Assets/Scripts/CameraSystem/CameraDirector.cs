@@ -7,7 +7,9 @@ using UnityEngine;
 /// While this happens the player cannot move.
 /// Several requests in a row are shown one after another, then the camera returns once.
 ///
-/// Usage: CameraDirector.Instance.Focus(position);
+/// Usage:
+///   CameraDirector.Instance.Focus(position);                       // default speed
+///   CameraDirector.Instance.Focus(position, 1f, 2f, 0.15f);        // slow, 2 s hold, 15% zoom in
 ///
 /// Put this on the Main Camera (next to CameraFollow).
 /// </summary>
@@ -25,9 +27,19 @@ public class CameraDirector : MonoBehaviour
     /// <summary>True while the camera is showing something (player controls are locked).</summary>
     public bool IsFocusing { get; private set; }
 
+    private struct Request
+    {
+        public Vector3 point;
+        public float move;
+        public float hold;
+        public float zoom;
+    }
+
     private CameraFollow follow;
+    private Camera cam;
     private PlayerMovement playerMovement;
-    private readonly Queue<Vector3> pending = new Queue<Vector3>();
+    private readonly Queue<Request> pending = new Queue<Request>();
+    private float normalSize;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -39,6 +51,7 @@ public class CameraDirector : MonoBehaviour
     {
         Instance = this;
         follow = GetComponent<CameraFollow>();
+        cam = GetComponent<Camera>();
     }
 
     private void OnDestroy()
@@ -47,10 +60,25 @@ public class CameraDirector : MonoBehaviour
             Instance = null;
     }
 
-    /// <summary>Slides the camera to this world position for a moment.</summary>
+    /// <summary>Slides the camera to this world position for a moment (default timing, no zoom).</summary>
     public void Focus(Vector3 worldPosition)
     {
-        pending.Enqueue(worldPosition);
+        Focus(worldPosition, moveDuration, holdDuration, 0f);
+    }
+
+    /// <summary>
+    /// Slides the camera to this world position.
+    /// zoomIn: 0 = no zoom, 0.15 = 15% closer.
+    /// </summary>
+    public void Focus(Vector3 worldPosition, float move, float hold, float zoomIn)
+    {
+        pending.Enqueue(new Request
+        {
+            point = worldPosition,
+            move = Mathf.Max(0.05f, move),
+            hold = Mathf.Max(0f, hold),
+            zoom = Mathf.Clamp(zoomIn, 0f, 0.9f)
+        });
 
         if (!IsFocusing && isActiveAndEnabled)
             StartCoroutine(FocusRoutine());
@@ -62,42 +90,58 @@ public class CameraDirector : MonoBehaviour
         SetPlayerLocked(true);
         follow.enabled = false;
 
+        if (cam != null)
+            normalSize = cam.orthographicSize;
+
+        float lastMove = moveDuration;
+
         while (pending.Count > 0)
         {
-            Vector3 point = pending.Dequeue();
-            point.z = transform.position.z;
+            Request request = pending.Dequeue();
+            lastMove = request.move;
 
-            yield return Slide(point);
-            yield return new WaitForSeconds(holdDuration);
+            yield return Slide(request.point, normalSize * (1f - request.zoom), request.move);
+            yield return new WaitForSeconds(request.hold);
         }
 
         // Back to the player (who could not move in the meantime).
-        yield return Slide(follow.DesiredPosition);
+        yield return Slide(follow.DesiredPosition, normalSize, lastMove);
 
         Finish();
     }
 
-    private IEnumerator Slide(Vector3 to)
+    private IEnumerator Slide(Vector3 to, float toSize, float duration)
     {
         Vector3 from = transform.position;
+        float fromSize = cam != null ? cam.orthographicSize : 0f;
         to.z = from.z;
 
         float elapsed = 0f;
-        while (elapsed < moveDuration)
+        while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / moveDuration);
+            float t = Mathf.Clamp01(elapsed / duration);
             t = t * t * (3f - 2f * t); // ease in and out
 
             transform.position = Vector3.Lerp(from, to, t);
+
+            if (cam != null)
+                cam.orthographicSize = Mathf.Lerp(fromSize, toSize, t);
+
             yield return null;
         }
 
         transform.position = to;
+
+        if (cam != null)
+            cam.orthographicSize = toSize;
     }
 
     private void Finish()
     {
+        if (cam != null && normalSize > 0f)
+            cam.orthographicSize = normalSize;
+
         follow.enabled = true;
         follow.SnapToTarget();
         SetPlayerLocked(false);
