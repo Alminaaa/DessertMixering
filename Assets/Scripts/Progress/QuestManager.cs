@@ -519,6 +519,23 @@ public class QuestManager : MonoBehaviour, ISaveable
             Debug.LogWarning("[Quest] Nothing to claim: the active task is not finished.", this);
     }
 
+    [ContextMenu("Test / Finish Task (Claim With Button)")]
+    private void TestFinishOnly()
+    {
+        if (!Application.isPlaying || !isReady || CurrentTask == null || IsTaskComplete)
+            return;
+
+        // Same as reaching the goal: the quest button turns green and waits for a tap.
+        IsTaskComplete = true;
+        SaveManager.MarkDirty();
+        TaskCompleted?.Invoke(CurrentTask);
+
+        if (CurrentGroup != null && CurrentGroup.autoClaim)
+            ClaimCurrentTask();
+        else
+            Changed?.Invoke();
+    }
+
     [ContextMenu("Test / Finish And Claim Task")]
     private void TestFinishAndClaim()
     {
