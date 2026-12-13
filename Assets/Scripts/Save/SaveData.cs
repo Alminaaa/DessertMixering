@@ -40,6 +40,21 @@ public class SaveData
     /// <summary>Totals counted by GameStats (desserts sold, money earned...).</summary>
     public List<StatValue> stats = new List<StatValue>();
 
+    /// <summary>Player level and quest progress (QuestManager).</summary>
+    public QuestState quest = new QuestState();
+
+    [Serializable]
+    public class QuestState
+    {
+        /// <summary>False in saves written before the quests existed.</summary>
+        public bool hasData;
+        public int level;
+        public string groupId;
+        public int taskIndex;
+        public bool taskComplete;
+        public long taskBaseline;
+    }
+
     [Serializable]
     public class StatValue
     {

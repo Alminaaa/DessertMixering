@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89e68b469447fd24f92bec70c6402735, type: 3}
+  m_Name: Quest_2_B
+  m_EditorClassIdentifier: Assembly-CSharp::QuestGroup
+  id: kitchen1_b
+  displayName: B
+  autoClaim: 0
+  tasks:
+  - description: Upgrade dessert prices 5 times
+    icon: {fileID: 0}
+    goal: 6
+    item: {fileID: 0}
+    zoneId: 
+    target: 5
+    rewardMoney: 0
+    hintId: 
+  - description: Earn 600 money
+    icon: {fileID: 0}
+    goal: 1
+    item: {fileID: 0}
+    zoneId: 
+    target: 600
+    rewardMoney: 0
+    hintId: 
+  - description: Spend 1000 money
+    icon: {fileID: 0}
+    goal: 2
+    item: {fileID: 0}
+    zoneId: 
+    target: 1000
+    rewardMoney: 0
+    hintId: 
+  - description: Make 30 sales
+    icon: {fileID: 0}
+    goal: 0
+    item: {fileID: 0}
+    zoneId: 
+    target: 30
+    rewardMoney: 0
+    hintId: 
+  - description: Raise the pudding price to level 10
+    icon: {fileID: 0}
+    goal: 9
+    item: {fileID: 11400000, guid: 8414a53eb51bfb64e8d2639aa0d12c79, type: 2}
+    zoneId: 
+    target: 10
+    rewardMoney: 0
+    hintId: 
+  levelLimitRewards:
+  - target: 1
+    product: {fileID: 0}
+    maxLevel: 5
+  - target: 0
+    product: {fileID: 11400000, guid: 8414a53eb51bfb64e8d2639aa0d12c79, type: 2}
+    maxLevel: 20

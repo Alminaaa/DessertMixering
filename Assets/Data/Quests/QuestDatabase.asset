@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c59297432353fa4489c0e7ce8b1f2386, type: 3}
+  m_Name: QuestDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::QuestDatabase
+  regionName: Pudding Kitchen
+  groups:
+  - {fileID: 11400000, guid: 5f941c5fe3eb6c542b8f25b1d9b07335, type: 2}
+  - {fileID: 11400000, guid: 0dd6faa25515db34ca517a22a315cf67, type: 2}
+  - {fileID: 11400000, guid: 7664b60be55bdd443a597a2819c601ac, type: 2}
+  - {fileID: 11400000, guid: bd6b585df9e8503469145eddab73c69d, type: 2}
+  - {fileID: 11400000, guid: 7f560ed977db80d4383a667d0567b192, type: 2}
+  - {fileID: 11400000, guid: f8d08ef3abe734648a7935db82dabd1b, type: 2}

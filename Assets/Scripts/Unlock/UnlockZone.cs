@@ -81,6 +81,9 @@ public class UnlockZone : MonoBehaviour, ISaveable
 
     public State CurrentState { get; private set; } = State.Hidden;
 
+    /// <summary>The unique save name. Quest tasks use it to find this zone.</summary>
+    public string SaveId => saveId;
+
     public int Paid { get; private set; }
 
     public int Remaining => Mathf.Max(0, cost - Paid);

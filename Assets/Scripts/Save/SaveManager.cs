@@ -39,6 +39,13 @@ public class SaveManager : MonoBehaviour
     /// <summary>True after the game has been loaded (or a new game was started).</summary>
     public bool IsLoaded { get; private set; }
 
+    /// <summary>
+    /// Fired once, right after every saveable was loaded (or a new game was started).
+    /// Use it for work that needs everything loaded, e.g. quests applying level limits.
+    /// Subscribe in Awake.
+    /// </summary>
+    public static event Action Loaded;
+
     private bool IsSavingEnabled => !Application.isEditor || useSaveInEditor;
 
     private readonly List<ISaveable> saveables = new List<ISaveable>();
@@ -49,6 +56,7 @@ public class SaveManager : MonoBehaviour
     private static void ResetStatics()
     {
         Instance = null;
+        Loaded = null;
     }
 
     private void Awake()
@@ -71,6 +79,7 @@ public class SaveManager : MonoBehaviour
         CollectSaveables();
         LoadOrStartNewGame();
         IsLoaded = true;
+        Loaded?.Invoke();
     }
 
     private void OnDestroy()
