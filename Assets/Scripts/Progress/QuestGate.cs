@@ -92,14 +92,25 @@ public class QuestGate : MonoBehaviour
         IsOpen = true;
         bool focused = false;
 
+#if UNITY_EDITOR
+        if (duringPlay)
+            Debug.Log($"[QuestGate] {name} opened (camera: {(CameraDirector.Instance != null ? "found" : "MISSING")}).", this);
+#endif
+
         foreach (UnlockZone zone in revealZones)
         {
             if (zone == null || zone.CurrentState != UnlockZone.State.Hidden)
                 continue;
 
             bool focus = duringPlay && focusCameraWhenOpened && !focused;
-            zone.Reveal(focus);
-            focused |= focus;
+            zone.Reveal(false);
+
+            // The gate moves the camera itself, so it does not depend on the zone's own camera setting.
+            if (focus && CameraDirector.Instance != null)
+            {
+                CameraDirector.Instance.Focus(zone.transform.position);
+                focused = true;
+            }
         }
 
         foreach (GameObject target in showObjects)

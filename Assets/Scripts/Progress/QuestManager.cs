@@ -533,5 +533,18 @@ public class QuestManager : MonoBehaviour, ISaveable
 
         ClaimCurrentTask();
     }
+
+    [ContextMenu("Test / Finish Current Group")]
+    private void TestFinishGroup()
+    {
+        if (!Application.isPlaying || !isReady)
+            return;
+
+        int startLevel = Level;
+
+        // Claims every task of the current group, one after another (with a safety limit).
+        for (int i = 0; i < 100 && Level == startLevel && CurrentTask != null; i++)
+            TestFinishAndClaim();
+    }
 #endif
 }
