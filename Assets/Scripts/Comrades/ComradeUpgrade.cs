@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UpgradeType = ComradeUpgradeData.UpgradeType;
+
+/// <summary>One shared upgrade state for all comrades under this root.</summary>
+public class ComradeUpgrade : MonoBehaviour
+{
+    [Serializable]
+    public class Progress
+    {
+        public UpgradeType type;
+        [Min(1)] public int unlockedLevelLimit = 5;
+        [NonSerialized] public int level = 1;
+        [NonSerialized] public int paid;
+    }
+
+    [SerializeField] private ComradeUpgradeData data;
+    [SerializeField] private ItemData moneyItem;
+    [SerializeField] private AudioClip upgradeSFX;
+    [SerializeField] private ParticleSystem upgradeVFX;
+    [SerializeField] private Color upgradeVFXColor = Color.white;
+    [SerializeField] private List<Progress> progress = new List<Progress>
+    {
+        new Progress { type = UpgradeType.MixerAttackDamage },
+        new Progress { type = UpgradeType.MixerAttackSpeed },
+        new Progress { type = UpgradeType.MixerInventoryCapacity },
+        new Progress { type = UpgradeType.CarrierMovementSpeed },
+        new Progress { type = UpgradeType.CarrierInventoryCapacity }
+    };
+
+    public ItemData MoneyItem => moneyItem;
+    public event Action<UpgradeType, int> UpgradePurchased;
+    public event Action<UpgradeType> PaymentChanged;
+    private bool paying;
+
+    private void Awake()
+    {
+        foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
+            GetProgress(type);
+        if (data == null || moneyItem == null)
+            Debug.LogError("[ComradeUpgrade] Missing data or money item.", this);
+    }
+
+    private Progress GetProgress(UpgradeType type)
+    {
+        foreach (var entry in progress)
+            if (entry != null && entry.type == type) return entry;
+        var created = new Progress { type = type };
+        progress.Add(created);
+        return created;
+    }
+
+    public int GetMaxLevel(UpgradeType type) => data != null ? data.GetMaxLevel(type) : 1;
+    public int GetLevel(UpgradeType type) => Mathf.Clamp(GetProgress(type).level, 1, GetMaxLevel(type));
+    public int GetUnlockedLevelLimit(UpgradeType type) => Mathf.Clamp(GetProgress(type).unlockedLevelLimit, 1, GetMaxLevel(type));
+    public int GetPaid(UpgradeType type) => GetProgress(type).paid;
+    public bool IsMaxed(UpgradeType type) => GetLevel(type) >= GetMaxLevel(type);
+    public bool IsLocked(UpgradeType type) => !IsMaxed(type) && GetLevel(type) >= GetUnlockedLevelLimit(type);
+    public int GetCost(UpgradeType type) => data != null ? Mathf.Max(0, data.GetNext(type, GetLevel(type))?.cost ?? 0) : 0;
+    public int GetRemainingCost(UpgradeType type) => Mathf.Max(0, GetCost(type) - GetPaid(type));
+    public float GetBonus(UpgradeType type) => data != null ? data.GetBonus(type, GetLevel(type)) : 0f;
+    public float GetNextBonus(UpgradeType type) => data != null ? data.GetBonus(type, GetLevel(type) + 1) : 0f;
+    public float GetPaymentProgress01(UpgradeType type) => IsMaxed(type) ? 1f : GetCost(type) > 0 ? Mathf.Clamp01((float)GetPaid(type) / GetCost(type)) : 0f;
+
+    public bool HasValidUpgrade(UpgradeType type)
+    {
+        return isActiveAndEnabled && data != null && moneyItem != null &&
+               !IsMaxed(type) && !IsLocked(type) && GetCost(type) > 0 &&
+               GetNextBonus(type) > GetBonus(type);
+    }
+
+    public void SetUnlockedLevelLimit(UpgradeType type, int limit)
+    {
+        GetProgress(type).unlockedLevelLimit = Mathf.Clamp(limit, 1, GetMaxLevel(type));
+        PaymentChanged?.Invoke(type);
+    }
+
+    public int PayUpgrade(UpgradeType type, int requestedAmount, Vector3 effectPosition)
+    {
+        if (paying || !HasValidUpgrade(type) || requestedAmount <= 0 ||
+            (SaveManager.Instance != null && !SaveManager.Instance.IsLoaded)) return 0;
+        var player = PlayerInventory.Instance;
+        if (player == null) return 0;
+        int amount = Mathf.Min(requestedAmount, GetRemainingCost(type), player.GetCount(moneyItem));
+        if (amount <= 0) return 0;
+        paying = true;
+        try
+        {
+            if (!player.TryRemove(moneyItem, amount)) return 0;
+            var entry = GetProgress(type);
+            entry.paid += amount;
+            if (GetRemainingCost(type) == 0)
+            {
+                entry.level = GetLevel(type) + 1;
+                entry.paid = 0;
+                SoundPlayer.Play(upgradeSFX);
+                VfxSpawner.Spawn(upgradeVFX, effectPosition, upgradeVFXColor);
+                UpgradePurchased?.Invoke(type, entry.level);
+            }
+            SaveManager.MarkDirty();
+            PaymentChanged?.Invoke(type);
+            return amount;
+        }
+        finally { paying = false; }
+    }
+}

@@ -6467,6 +6467,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1939328527}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: upgrades
+      value: 
+      objectReference: {fileID: 1113247842}
+    - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: carryPoint
       value: 
       objectReference: {fileID: 730688879}
@@ -8457,6 +8461,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1939328527}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: upgrades
+      value: 
+      objectReference: {fileID: 1113247842}
+    - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: carryPoint
       value: 
       objectReference: {fileID: 1073643543}
@@ -8944,6 +8952,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1113247840}
   - component: {fileID: 1113247841}
+  - component: {fileID: 1113247842}
   m_Layer: 8
   m_Name: Comrades
   m_TagString: Untagged
@@ -9037,6 +9046,34 @@ MonoBehaviour:
     maxComrades: 5
   selectedArea: {fileID: 1994306407}
   selectedCarrierRouteId: 
+--- !u!114 &1113247842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1113247839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33d7cee110c1d2441a3bf94d6c5ca5af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ComradeUpgrade
+  data: {fileID: 11400000, guid: b8624dc0288704a4380b7fd203e0da1c, type: 2}
+  moneyItem: {fileID: 11400000, guid: eaf20705256030049b3619eaaa7aaa0b, type: 2}
+  upgradeSFX: {fileID: 0}
+  upgradeVFX: {fileID: 8552749682071810380, guid: a3af35f9a7aece146a41e291208ff789, type: 3}
+  upgradeVFXColor: {r: 1, g: 1, b: 1, a: 1}
+  progress:
+  - type: 0
+    unlockedLevelLimit: 5
+  - type: 1
+    unlockedLevelLimit: 5
+  - type: 2
+    unlockedLevelLimit: 5
+  - type: 3
+    unlockedLevelLimit: 5
+  - type: 4
+    unlockedLevelLimit: 5
 --- !u!1 &1122831378
 GameObject:
   m_ObjectHideFlags: 0
@@ -11808,6 +11845,10 @@ PrefabInstance:
       propertyPath: storage
       value: 
       objectReference: {fileID: 1939328527}
+    - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
+      propertyPath: upgrades
+      value: 
+      objectReference: {fileID: 1113247842}
     - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: assignedOven
       value: 
@@ -17768,6 +17809,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1939328527}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: upgrades
+      value: 
+      objectReference: {fileID: 1113247842}
+    - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: assignedArea
       value: 
       objectReference: {fileID: 1994306407}
@@ -17840,6 +17885,10 @@ PrefabInstance:
       propertyPath: storage
       value: 
       objectReference: {fileID: 1939328527}
+    - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
+      propertyPath: upgrades
+      value: 
+      objectReference: {fileID: 1113247842}
     - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: assignedOven
       value: 
