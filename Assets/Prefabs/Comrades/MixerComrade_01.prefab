@@ -299,7 +299,7 @@ Transform:
   m_GameObject: {fileID: 7557860696020792308}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.45, z: 0}
+  m_LocalPosition: {x: 0, y: 0.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -445,8 +445,8 @@ MonoBehaviour:
   attackObstacleLayers:
     serializedVersion: 2
     m_Bits: 1
-  itemVisualPrefab: {fileID: 0}
-  carryPoint: {fileID: 0}
+  itemVisualPrefab: {fileID: 7321433086803121192, guid: 2fe5d4f35867b4d418081beecb72297c, type: 3}
+  carryPoint: {fileID: 6150913205012805781}
   currentState: 0
   carriedItems: 0
 --- !u!58 &5654289576246324954
