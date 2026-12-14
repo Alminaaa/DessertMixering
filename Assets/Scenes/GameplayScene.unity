@@ -6463,6 +6463,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: saveId
+      value: mixer_03
+      objectReference: {fileID: 0}
+    - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: storage
       value: 
       objectReference: {fileID: 1939328527}
@@ -6493,6 +6497,10 @@ PrefabInstance:
     - target: {fileID: 7884823675410158857, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: m_Name
       value: MixerComrade_03
+      objectReference: {fileID: 0}
+    - target: {fileID: 7884823675410158857, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -8457,6 +8465,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: saveId
+      value: mixer_02
+      objectReference: {fileID: 0}
+    - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: storage
       value: 
       objectReference: {fileID: 1939328527}
@@ -8487,6 +8499,10 @@ PrefabInstance:
     - target: {fileID: 7884823675410158857, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: m_Name
       value: MixerComrade_02
+      objectReference: {fileID: 0}
+    - target: {fileID: 7884823675410158857, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -8953,6 +8969,7 @@ GameObject:
   - component: {fileID: 1113247840}
   - component: {fileID: 1113247841}
   - component: {fileID: 1113247842}
+  - component: {fileID: 1113247843}
   m_Layer: 8
   m_Name: Comrades
   m_TagString: Untagged
@@ -8992,7 +9009,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0587e06466f342a47ba223b4a2931e47, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ComradeAssignment
-  storage: {fileID: 0}
+  storage: {fileID: 1939328527}
   mixers:
   - {fileID: 8758761815184955013}
   - {fileID: 1073643544}
@@ -9074,6 +9091,26 @@ MonoBehaviour:
     unlockedLevelLimit: 5
   - type: 4
     unlockedLevelLimit: 5
+--- !u!114 &1113247843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1113247839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f49c2320dfb38774c8537cef73bd6711, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ComradeSave
+  assignment: {fileID: 1113247841}
+  upgrades: {fileID: 1113247842}
+  sharedStorage: {fileID: 1939328527}
+  areaIdentities:
+  - id: area_puding
+    area: {fileID: 1994306407}
+  - id: area_sutlac
+    area: {fileID: 1437423512}
 --- !u!1 &1122831378
 GameObject:
   m_ObjectHideFlags: 0
@@ -11840,6 +11877,10 @@ PrefabInstance:
     - target: {fileID: 4616772072532226857, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
+      propertyPath: saveId
+      value: carrier_cooked
       objectReference: {fileID: 0}
     - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: storage
@@ -17805,6 +17846,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: saveId
+      value: mixer_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: storage
       value: 
       objectReference: {fileID: 1939328527}
@@ -17880,6 +17925,10 @@ PrefabInstance:
     - target: {fileID: 4616772072532226857, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
+      propertyPath: saveId
+      value: carrier_raw
       objectReference: {fileID: 0}
     - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: storage

@@ -104,4 +104,36 @@ public class ComradeUpgrade : MonoBehaviour
         }
         finally { paying = false; }
     }
+    // Save only purchased levels and payments. Level limits remain scene/progression policy.
+    public void WriteProgressTo(SaveData save)
+    {
+        if (save.comradeUpgrades == null)
+            save.comradeUpgrades = new List<SaveData.ComradeUpgradeState>();
+        foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
+        {
+            save.comradeUpgrades.Add(new SaveData.ComradeUpgradeState
+            {
+                type = type.ToString(), level = GetLevel(type), paid = GetPaid(type)
+            });
+        }
+    }
+
+    public void RestoreProgressFrom(SaveData save)
+    {
+        foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
+        {
+            var entry = GetProgress(type);
+            entry.level = 1;
+            entry.paid = 0;
+        }
+        if (save.comradeUpgrades == null) return;
+        foreach (var saved in save.comradeUpgrades)
+        {
+            if (saved == null || !Enum.TryParse(saved.type, out UpgradeType type) ||
+                !Enum.IsDefined(typeof(UpgradeType), type)) continue;
+            var entry = GetProgress(type);
+            entry.level = Mathf.Clamp(saved.level, 1, GetMaxLevel(type));
+            entry.paid = Mathf.Clamp(saved.paid, 0, Mathf.Max(0, GetCost(type) - 1));
+        }
+    }
 }

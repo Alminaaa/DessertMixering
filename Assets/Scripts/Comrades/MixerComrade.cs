@@ -7,6 +7,12 @@ public class MixerComrade : MonoBehaviour
 {
     public enum State { Idle, MoveToArea, FindTarget, Chase, Attack, CollectLoot, MoveToStorage, Deposit, WaitForStorage }
 
+    [Header("Save")]
+    [Tooltip("Unique stable ID for this scene instance. Do not change after release.")]
+    [SerializeField] private string saveId;
+    public string SaveId => saveId;
+    public bool IsDelivering => IsDeliveryState();
+
     [Header("Data")]
     [SerializeField] private ComradeData data;
     [SerializeField] private ComradeUpgrade upgrades;
@@ -59,15 +65,43 @@ public class MixerComrade : MonoBehaviour
             Inventory.SetCapacity(DesiredCapacity);
     }
 
+    private bool restoredFromSave;
+
+    private void EnsureInventory()
+    {
+        if (upgrades == null) upgrades = GetComponentInParent<ComradeUpgrade>(true);
+        if (Inventory == null) Inventory = new ComradeInventory(DesiredCapacity);
+        RefreshCapacity();
+    }
+
+    // Called only during save loading, including on inactive scene workers.
+    public void RestoreSavedState(SaveData.ComradeWorkerState saved,
+        EnemyArea area, Transform entryPoint, ComradeStorage sharedStorage)
+    {
+        EnsureInventory();
+        assignedArea = area;
+        areaEntryPoint = entryPoint;
+        if (sharedStorage != null) storage = sharedStorage;
+        ComradeSave.RestoreInventory(Inventory, saved.items, this);
+        ComradeSave.RestorePosition(transform, saved);
+        CurrentTarget = null;
+        CurrentLoot = null;
+        attackTimer = searchTimer = depositTimer = 0f;
+        currentState = CarriedItems > 0 && (saved.delivering || IsInventoryFull || area == null)
+            ? State.MoveToStorage : State.Idle;
+        carriedItems = CarriedItems;
+        restoredFromSave = true;
+        if (motor != null) motor.Stop();
+    }
+
     private void Awake()
     {
         motor = GetComponent<ComradeMotor>();
-        if (upgrades == null) upgrades = GetComponentInParent<ComradeUpgrade>();
-        Inventory = new ComradeInventory(DesiredCapacity);
+        EnsureInventory();
         attackFilter = new ContactFilter2D();
         attackFilter.SetLayerMask(attackObstacleLayers);
         attackFilter.useTriggers = false;
-        currentState = State.Idle;
+        if (!restoredFromSave) currentState = State.Idle;
         if (data == null) Debug.LogError($"[MixerComrade] {name}: Missing data.", this);
         if (storage == null) Debug.LogWarning($"[MixerComrade] {name}: Missing storage.", this);
     }
@@ -235,7 +269,7 @@ public class MixerComrade : MonoBehaviour
         if (collected > 0) { PlayCollectVisual(item, from); carriedItems = CarriedItems; }
         if (IsInventoryFull) EnterMoveToStorage(); else EnterFindTarget();
     }
-    private void EnterMoveToStorage() { CurrentTarget = null; CurrentLoot = null; depositTimer = 0f; currentState = State.MoveToStorage; motor.Stop(); }
+    private void EnterMoveToStorage() { CurrentTarget = null; CurrentLoot = null; depositTimer = 0f; currentState = State.MoveToStorage; motor.Stop(); SaveManager.MarkDirty(); }
     private void UpdateMoveToStorage()
     {
         if (CarriedItems <= 0) { EnterMoveToArea(); return; }
@@ -290,7 +324,7 @@ public class MixerComrade : MonoBehaviour
         Vector3 from = carryPoint != null ? carryPoint.position : transform.position;
         ItemFlyer.Spawn(itemVisualPrefab, item, from, storage.transform, Vector3.zero, 0.25f, 0.5f, 20, 0.6f);
     }
-    private void OnDisable() { if (motor != null) motor.Stop(); CurrentTarget = null; CurrentLoot = null; currentState = State.Idle; }
+    private void OnDisable() { if (motor != null) motor.Stop(); CurrentTarget = null; CurrentLoot = null; currentState = CarriedItems > 0 && IsDeliveryState() ? State.MoveToStorage : State.Idle; }
 #if UNITY_EDITOR
     private void OnDrawGizmosSelected()
     {

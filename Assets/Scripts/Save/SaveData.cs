@@ -10,7 +10,7 @@ using System.Collections.Generic;
 public class SaveData
 {
     /// <summary>Raise this when the save format changes, so old saves can be upgraded.</summary>
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     /// <summary>
     /// From version 7, upgrade levels start at 1 (row 1 of the design table).
@@ -24,6 +24,10 @@ public class SaveData
     public string savedAtUtc;
 
     public List<ItemCount> inventory = new List<ItemCount>();
+
+    // Comrade state is additive: all previous quest and economy fields remain.
+    public List<ComradeWorkerState> comradeWorkers = new List<ComradeWorkerState>();
+    public List<ComradeUpgradeState> comradeUpgrades = new List<ComradeUpgradeState>();
 
     public List<StorageState> storages = new List<StorageState>();
 
@@ -89,6 +93,27 @@ public class SaveData
         public string id;
         public int priceLevel;
         public int pricePaid;
+    }
+
+    [Serializable]
+    public class ComradeWorkerState
+    {
+        public string id;
+        public string kind;
+        public string assignmentId;
+        public bool delivering;
+        public bool hasPosition;
+        public float x;
+        public float y;
+        public List<ItemCount> items = new List<ItemCount>();
+    }
+
+    [Serializable]
+    public class ComradeUpgradeState
+    {
+        public string type;
+        public int level;
+        public int paid;
     }
 
     [Serializable]

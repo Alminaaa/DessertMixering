@@ -7,6 +7,12 @@ public class CarrierComrade : MonoBehaviour
 {
     public enum TransportMode { RawDelivery, CookedDelivery }
     public enum State { Idle, MoveToSource, WaitForProduct, CollectProduct, MoveToDestination, DepositProduct, WaitForDestination }
+    [Header("Save")]
+    [Tooltip("Unique stable ID for this scene instance. Do not change after release.")]
+    [SerializeField] private string saveId;
+    public string SaveId => saveId;
+    public bool IsDelivering => IsDeliveryState();
+
     [Header("Data")]
     [SerializeField] private ComradeData data;
     [SerializeField] private ComradeUpgrade upgrades;
@@ -55,12 +61,43 @@ public class CarrierComrade : MonoBehaviour
     {
         if (Inventory != null && Inventory.Capacity != DesiredCapacity) Inventory.SetCapacity(DesiredCapacity);
     }
+    private bool restoredFromSave;
+
+    private void EnsureInventory()
+    {
+        if (upgrades == null) upgrades = GetComponentInParent<ComradeUpgrade>(true);
+        if (Inventory == null) Inventory = new ComradeInventory(DesiredCapacity);
+        RefreshCapacity();
+    }
+
+    // Restore the route directly, without requiring empty inventory or unlocked zones.
+    public void RestoreSavedState(SaveData.ComradeWorkerState saved,
+        ComradeAssignment.CarrierRoute route, ComradeStorage sharedStorage)
+    {
+        EnsureInventory();
+        assignedOven = route != null ? route.oven : null;
+        assignedCounter = route != null && route.mode == TransportMode.CookedDelivery ? route.counter : null;
+        transportMode = route != null ? route.mode : TransportMode.RawDelivery;
+        storage = route != null && route.mode == TransportMode.RawDelivery ? sharedStorage : null;
+        ovenAccessPoint = route != null ? route.ovenAccessPoint : null;
+        counterAccessPoint = route != null ? route.counterAccessPoint : null;
+        storagePickupPoint = route != null ? route.storagePickupPoint : null;
+        ComradeSave.RestoreInventory(Inventory, saved.items, this);
+        ComradeSave.RestorePosition(transform, saved);
+        transferTimer = productWaitTimer = 0f;
+        currentState = CarriedItems > 0 && (saved.delivering || IsInventoryFull)
+            ? State.MoveToDestination : State.Idle;
+        if (!HasValidAssignment() && CarriedItems > 0) currentState = State.WaitForDestination;
+        carriedItems = CarriedItems;
+        restoredFromSave = true;
+        if (motor != null) motor.Stop();
+    }
+
     private void Awake()
     {
         motor = GetComponent<ComradeMotor>();
-        if (upgrades == null) upgrades = GetComponentInParent<ComradeUpgrade>();
-        Inventory = new ComradeInventory(DesiredCapacity);
-        currentState = State.Idle;
+        EnsureInventory();
+        if (!restoredFromSave) currentState = State.Idle;
         if (data == null) Debug.LogError($"[CarrierComrade] {name}: Missing data.", this);
     }
     private void Update()
@@ -144,7 +181,7 @@ public class CarrierComrade : MonoBehaviour
     }
     private void EnterIdle() { if (motor != null) motor.Stop(); currentState = State.Idle; }
     private void EnterMoveToSource() { motor.Stop(); transferTimer = 0f; productWaitTimer = 0f; currentState = State.MoveToSource; }
-    private void EnterMoveToDestination() { motor.Stop(); transferTimer = 0f; productWaitTimer = 0f; currentState = State.MoveToDestination; }
+    private void EnterMoveToDestination() { motor.Stop(); transferTimer = 0f; productWaitTimer = 0f; currentState = State.MoveToDestination; SaveManager.MarkDirty(); }
     private void UpdateMoveToSource()
     {
         if (IsInventoryFull) { EnterMoveToDestination(); return; }
