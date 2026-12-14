@@ -10,7 +10,7 @@ using System.Collections.Generic;
 public class SaveData
 {
     /// <summary>Raise this when the save format changes, so old saves can be upgraded.</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     /// <summary>
     /// From version 7, upgrade levels start at 1 (row 1 of the design table).
@@ -24,6 +24,8 @@ public class SaveData
     public string savedAtUtc;
 
     public List<ItemCount> inventory = new List<ItemCount>();
+
+    public List<StorageState> storages = new List<StorageState>();
 
     public List<OvenState> ovens = new List<OvenState>();
 
@@ -87,6 +89,13 @@ public class SaveData
         public string id;
         public int priceLevel;
         public int pricePaid;
+    }
+
+    [Serializable]
+    public class StorageState
+    {
+        public string id;
+        public List<ItemCount> items = new List<ItemCount>();
     }
 
     [Serializable]
