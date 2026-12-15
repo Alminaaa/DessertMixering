@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 /// <summary>
 /// Plays short 2D sound effects at full volume (no distance fade).
@@ -53,17 +54,35 @@ public class SoundPlayer : MonoBehaviour
     }
 
     private void Awake()
-    {
-        sources = new AudioSource[PoolSize];
+{
+    sources = new AudioSource[PoolSize];
 
-        for (int i = 0; i < PoolSize; i++)
-        {
-            AudioSource source = gameObject.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f; // 2D: same volume everywhere
-            sources[i] = source;
-        }
+    AudioMixer mixer =
+        Resources.Load<AudioMixer>("GameAudio");
+
+    AudioMixerGroup sfxGroup = null;
+
+    if (mixer != null)
+    {
+        AudioMixerGroup[] groups =
+            mixer.FindMatchingGroups("SFX");
+
+        if (groups.Length > 0)
+            sfxGroup = groups[0];
     }
+
+    for (int i = 0; i < PoolSize; i++)
+    {
+        AudioSource source =
+            gameObject.AddComponent<AudioSource>();
+
+        source.playOnAwake = false;
+        source.spatialBlend = 0f;
+        source.outputAudioMixerGroup = sfxGroup;
+
+        sources[i] = source;
+    }
+}
 
     private void PlayInternal(AudioClip clip, float volume, float pitchVariation)
     {
