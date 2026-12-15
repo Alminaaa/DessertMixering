@@ -1383,7 +1383,7 @@ GameObject:
   - component: {fileID: 166807657}
   - component: {fileID: 166807656}
   - component: {fileID: 166807655}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (8)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1534,7 +1534,7 @@ GameObject:
   - component: {fileID: 168861945}
   - component: {fileID: 168861946}
   - component: {fileID: 168861947}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1673,7 +1673,7 @@ GameObject:
   - component: {fileID: 170924121}
   - component: {fileID: 170924120}
   - component: {fileID: 170924119}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1887,7 +1887,7 @@ GameObject:
   - component: {fileID: 194086962}
   - component: {fileID: 194086961}
   - component: {fileID: 194086960}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2178,7 +2178,7 @@ GameObject:
   - component: {fileID: 207959809}
   - component: {fileID: 207959811}
   - component: {fileID: 207959810}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2454,7 +2454,7 @@ GameObject:
   - component: {fileID: 224445473}
   - component: {fileID: 224445472}
   - component: {fileID: 224445471}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (8)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2976,7 +2976,7 @@ GameObject:
   - component: {fileID: 300940449}
   - component: {fileID: 300940448}
   - component: {fileID: 300940447}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: InteractZone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3025,7 +3025,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -3228,7 +3228,7 @@ GameObject:
   - component: {fileID: 350236199}
   - component: {fileID: 350236198}
   - component: {fileID: 350236197}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (5)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3458,7 +3458,7 @@ GameObject:
   - component: {fileID: 373270925}
   - component: {fileID: 373270924}
   - component: {fileID: 373270923}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (5)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3797,7 +3797,7 @@ GameObject:
   - component: {fileID: 434724441}
   - component: {fileID: 434724440}
   - component: {fileID: 434724439}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (12)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4413,7 +4413,7 @@ GameObject:
   - component: {fileID: 531934394}
   - component: {fileID: 531934393}
   - component: {fileID: 531934392}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (9)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4962,7 +4962,7 @@ GameObject:
   - component: {fileID: 591596554}
   - component: {fileID: 591596555}
   - component: {fileID: 591596556}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: InteractZone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5014,7 +5014,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -5321,7 +5321,7 @@ GameObject:
   - component: {fileID: 654288424}
   - component: {fileID: 654288423}
   - component: {fileID: 654288422}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Duvar_0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5620,7 +5620,7 @@ GameObject:
   - component: {fileID: 661064232}
   - component: {fileID: 661064231}
   - component: {fileID: 661064230}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: InteractZone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5669,7 +5669,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -5709,7 +5709,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 670184026}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Vaultable Obstacles
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5765,7 +5765,7 @@ GameObject:
   - component: {fileID: 671289707}
   - component: {fileID: 671289706}
   - component: {fileID: 671289705}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6143,7 +6143,7 @@ MonoBehaviour:
   cooldown: 0.1
   blockingLayers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 1537
   airSortingBoost: 100
   jumpSound: {fileID: 0}
   landSound: {fileID: 0}
@@ -6462,6 +6462,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4559034682399162709, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: navigationGrid
+      value: 
+      objectReference: {fileID: 2130443518}
+    - target: {fileID: 4559034682399162709, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: obstacleLayers.m_Bits
+      value: 1537
+      objectReference: {fileID: 0}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: saveId
       value: mixer_03
@@ -6500,7 +6508,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7884823675410158857, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6540,7 +6548,7 @@ GameObject:
   - component: {fileID: 733140582}
   - component: {fileID: 733140581}
   - component: {fileID: 733140580}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7644,7 +7652,7 @@ GameObject:
   - component: {fileID: 926199192}
   - component: {fileID: 926199191}
   - component: {fileID: 926199190}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8464,6 +8472,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4559034682399162709, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: navigationGrid
+      value: 
+      objectReference: {fileID: 2130443518}
+    - target: {fileID: 4559034682399162709, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: obstacleLayers.m_Bits
+      value: 1537
+      objectReference: {fileID: 0}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: saveId
       value: mixer_02
@@ -8645,7 +8661,7 @@ GameObject:
   - component: {fileID: 1097909916}
   - component: {fileID: 1097909915}
   - component: {fileID: 1097909914}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9570,7 +9586,7 @@ GameObject:
   - component: {fileID: 1202241824}
   - component: {fileID: 1202241823}
   - component: {fileID: 1202241822}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (10)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10261,7 +10277,7 @@ GameObject:
   - component: {fileID: 1288110630}
   - component: {fileID: 1288110629}
   - component: {fileID: 1288110628}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10413,7 +10429,7 @@ GameObject:
   - component: {fileID: 1289987548}
   - component: {fileID: 1289987547}
   - component: {fileID: 1289987546}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10839,13 +10855,13 @@ GameObject:
   - component: {fileID: 1379499558}
   - component: {fileID: 1379499561}
   - component: {fileID: 1379499560}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!212 &1379499558
 SpriteRenderer:
   serializedVersion: 2
@@ -11517,7 +11533,7 @@ GameObject:
   - component: {fileID: 1437423514}
   - component: {fileID: 1437423513}
   - component: {fileID: 1437423512}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: EnemyArea_Kruvasan
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11543,7 +11559,7 @@ MonoBehaviour:
   minSpacing: 1
   obstacleLayers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 1537
   maxAttemptsPerEnemy: 30
   respawnEnabled: 1
   respawnDelayMin: 5
@@ -11840,11 +11856,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4616772072532226857, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -18.35
+      value: -17.7
       objectReference: {fileID: 0}
     - target: {fileID: 4616772072532226857, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 6.34
+      value: 4.79
       objectReference: {fileID: 0}
     - target: {fileID: 4616772072532226857, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalPosition.z
@@ -11917,6 +11933,14 @@ PrefabInstance:
     - target: {fileID: 7882815176341900448, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: partialDeliveryTimeout
       value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8334703338148333217, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
+      propertyPath: navigationGrid
+      value: 
+      objectReference: {fileID: 2130443518}
+    - target: {fileID: 8334703338148333217, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
+      propertyPath: obstacleLayers.m_Bits
+      value: 1537
       objectReference: {fileID: 0}
     - target: {fileID: 8505093388307952882, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -12106,7 +12130,7 @@ GameObject:
   - component: {fileID: 1510814181}
   - component: {fileID: 1510814180}
   - component: {fileID: 1510814179}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12397,7 +12421,7 @@ GameObject:
   - component: {fileID: 1544774991}
   - component: {fileID: 1544774992}
   - component: {fileID: 1544774993}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12680,7 +12704,7 @@ GameObject:
   - component: {fileID: 1562438100}
   - component: {fileID: 1562438102}
   - component: {fileID: 1562438101}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: InteractZone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12744,7 +12768,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -12891,7 +12915,7 @@ GameObject:
   - component: {fileID: 1593169982}
   - component: {fileID: 1593169984}
   - component: {fileID: 1593169983}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13030,7 +13054,7 @@ GameObject:
   - component: {fileID: 1593321995}
   - component: {fileID: 1593321994}
   - component: {fileID: 1593321993}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13582,7 +13606,7 @@ GameObject:
   - component: {fileID: 1625745166}
   - component: {fileID: 1625745165}
   - component: {fileID: 1625745164}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14812,7 +14836,7 @@ GameObject:
   - component: {fileID: 1780398583}
   - component: {fileID: 1780398582}
   - component: {fileID: 1780398581}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (9)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14964,7 +14988,7 @@ GameObject:
   - component: {fileID: 1780954234}
   - component: {fileID: 1780954233}
   - component: {fileID: 1780954232}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_V (11)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15484,7 +15508,7 @@ GameObject:
   - component: {fileID: 1841925226}
   - component: {fileID: 1841925225}
   - component: {fileID: 1841925224}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Fence_H (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16651,7 +16675,7 @@ GameObject:
   - component: {fileID: 1994306406}
   - component: {fileID: 1994306405}
   - component: {fileID: 1994306407}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: EnemyArea_Donut
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16738,7 +16762,7 @@ MonoBehaviour:
   minSpacing: 1
   obstacleLayers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 1537
   maxAttemptsPerEnemy: 30
   respawnEnabled: 1
   respawnDelayMin: 5
@@ -17562,7 +17586,7 @@ GameObject:
   - component: {fileID: 2125200401}
   - component: {fileID: 2125200402}
   - component: {fileID: 2125200403}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17689,6 +17713,57 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!1 &2130443517
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2130443519}
+  - component: {fileID: 2130443518}
+  m_Layer: 0
+  m_Name: NavigationGrid
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2130443518
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130443517}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37d2d3c5bf1c18547b4c1052548a2b8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NavigationGrid2D
+  worldSize: {x: 25, y: 35}
+  cellSize: 0.25
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 1537
+  allowDiagonal: 1
+  maxExpandedNodes: 12000
+--- !u!4 &2130443519
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130443517}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -7.9, y: 14.2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1487654223320333780
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17699,11 +17774,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 527727651382234437, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 4.2
+      value: 1.76
       objectReference: {fileID: 0}
     - target: {fileID: 527727651382234437, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.2
+      value: -0.07
       objectReference: {fileID: 0}
     - target: {fileID: 2759438579365287748, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalScale.x
@@ -17759,7 +17834,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3066885986219731383, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1.77
+      value: -1.88
       objectReference: {fileID: 0}
     - target: {fileID: 3066885986219731383, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.y
@@ -17807,11 +17882,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2372000168383408591, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -14.16
+      value: -13.85
       objectReference: {fileID: 0}
     - target: {fileID: 2372000168383408591, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 18.09
+      value: 17.31
       objectReference: {fileID: 0}
     - target: {fileID: 2372000168383408591, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: m_LocalPosition.z
@@ -17844,6 +17919,14 @@ PrefabInstance:
     - target: {fileID: 2372000168383408591, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4559034682399162709, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: navigationGrid
+      value: 
+      objectReference: {fileID: 2130443518}
+    - target: {fileID: 4559034682399162709, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
+      propertyPath: obstacleLayers.m_Bits
+      value: 1537
       objectReference: {fileID: 0}
     - target: {fileID: 5643466112183777974, guid: dbada8131707d904dbc45ce241fcd068, type: 3}
       propertyPath: saveId
@@ -17888,11 +17971,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4616772072532226857, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -6.03
+      value: -18.06
       objectReference: {fileID: 0}
     - target: {fileID: 4616772072532226857, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 10.66
+      value: 8.77
       objectReference: {fileID: 0}
     - target: {fileID: 4616772072532226857, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
       propertyPath: m_LocalPosition.z
@@ -17954,6 +18037,14 @@ PrefabInstance:
       propertyPath: storagePickupPoint
       value: 
       objectReference: {fileID: 1487654223320333781}
+    - target: {fileID: 8334703338148333217, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
+      propertyPath: navigationGrid
+      value: 
+      objectReference: {fileID: 2130443518}
+    - target: {fileID: 8334703338148333217, guid: 37d7ebcdb16772a43aa3511a64e7f91e, type: 3}
+      propertyPath: obstacleLayers.m_Bits
+      value: 1537
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -18003,3 +18094,4 @@ SceneRoots:
   - {fileID: 1795539559}
   - {fileID: 1487654223320333780}
   - {fileID: 1113247840}
+  - {fileID: 2130443519}

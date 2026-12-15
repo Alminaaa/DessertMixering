@@ -14,12 +14,12 @@ TagManager:
   - Player
   - Enemy
   - Comrades
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Obstacle
+  - Wall
+  - Interaction
+  - Loot
+  - Customer
+  - EnemyArea
   - 
   - 
   - 

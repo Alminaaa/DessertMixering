@@ -1,318 +1,170 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Shared physics-based movement for all comrades.
-/// Moves towards a target and performs local obstacle avoidance.
-/// </summary>
+/// <summary>Shared Rigidbody2D movement. Keeps the existing public movement API.</summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class ComradeMotor : MonoBehaviour
 {
-    [Header("Obstacle Avoidance")]
-    [SerializeField]
-    private LayerMask obstacleLayers = 1;
-
-    [SerializeField, Min(0.1f)]
-    private float lookAhead = 0.6f;
-
-    [SerializeField, Range(4, 32)]
-    private int directionSamples = 16;
-
+    [Header("Navigation")]
+    [SerializeField] private LayerMask obstacleLayers = 1;
+    [SerializeField] private NavigationGrid2D navigationGrid;
+    [SerializeField, Min(0f)] private float obstacleClearance = 0.05f;
+    [SerializeField, Min(0.1f)] private float repathInterval = 0.5f;
+    [SerializeField, Min(0.05f)] private float movingTargetThreshold = 0.5f;
+    [SerializeField, Min(0.2f)] private float stuckTimeout = 1.5f;
     [Header("Movement")]
-    [SerializeField, Min(0.05f)]
-    private float arrivalDistance = 0.2f;
+    [SerializeField, Min(0.05f)] private float arrivalDistance = 0.2f;
+    [Header("Runtime Info")]
+    [SerializeField] private bool pathBlocked;
+    [SerializeField] private int remainingWaypoints;
 
     public bool IsMoving { get; private set; }
-
     public bool HasDestination { get; private set; }
-
     public bool HasArrived { get; private set; }
-
     public bool IsBlocked { get; private set; }
-
     public Vector2 Destination { get; private set; }
-
     public Vector2 Direction { get; private set; }
-
-    public Vector2 FacingDirection { get; private set; }
-        = Vector2.down;
-
-    public Vector2 Velocity =>
-        rb != null ? rb.linearVelocity : Vector2.zero;
+    public Vector2 FacingDirection { get; private set; } = Vector2.down;
+    public Vector2 Velocity => rb != null ? rb.linearVelocity : Vector2.zero;
 
     private Rigidbody2D rb;
+    private CircleCollider2D body;
     private float moveSpeed;
+    private readonly List<Vector2> path = new List<Vector2>();
+    private int waypoint;
+    private float nextPlanTime;
+    private float stuckTimer;
+    private Vector2 plannedTarget;
+    private Vector2 progressPosition;
+    private bool needsPlan = true;
+    private bool warnedMissingGrid;
 
-    private ContactFilter2D obstacleFilter;
-
-    private readonly List<RaycastHit2D> castHits =
-        new List<RaycastHit2D>(8);
+    private NavigationGrid2D Grid => navigationGrid != null ? navigationGrid : NavigationGrid2D.Instance;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-
+        body = GetComponent<CircleCollider2D>();
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
-
-        rb.interpolation =
-            RigidbodyInterpolation2D.Interpolate;
-
-        obstacleFilter = new ContactFilter2D();
-
-        obstacleFilter.SetLayerMask(obstacleLayers);
-        obstacleFilter.useTriggers = false;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        progressPosition = rb.position;
     }
 
-    // ------------------------------------------------ Movement API
-
-    public void MoveTo(
-        Vector2 destination,
-        float speed,
-        float stoppingDistance = 0.2f)
+    // Conservative circle enclosing the existing body, centered on the motor origin.
+    private float AgentRadius()
     {
+        if (body == null) return 0.3f + obstacleClearance;
+        Bounds b = body.bounds;
+        return Mathf.Max(b.extents.x,b.extents.y) +
+               Vector2.Distance(rb.position,(Vector2)b.center) + obstacleClearance;
+    }
+
+    public void MoveTo(Vector2 destination, float speed, float stoppingDistance = 0.2f)
+    {
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        float stop = Mathf.Max(0.05f, stoppingDistance);
+        if (!HasDestination || Mathf.Abs(stop-arrivalDistance) > 0.05f)
+            needsPlan = true;
         Destination = destination;
-
-        moveSpeed = Mathf.Max(0f, speed);
-
-        arrivalDistance =
-            Mathf.Max(0.05f, stoppingDistance);
-
+        arrivalDistance = stop;
+        moveSpeed = Mathf.Max(0f,speed);
         HasDestination = true;
-
-        HasArrived =
-            Vector2.Distance(
-                rb.position,
-                Destination) <= arrivalDistance;
+        HasArrived = IsNear(destination,stop);
     }
-
-    public void SetSpeed(float speed)
+    public void SetSpeed(float speed) { moveSpeed = Mathf.Max(0f,speed); }
+    public bool IsNear(Vector2 position,float distance)
     {
-        moveSpeed = Mathf.Max(0f, speed);
+        Vector2 current = rb != null ? rb.position : (Vector2)transform.position;
+        return (position-current).sqrMagnitude <= distance*distance;
     }
-
-    public bool IsNear(
-        Vector2 position,
-        float distance)
-    {
-        Vector2 difference =
-            position - rb.position;
-
-        return difference.sqrMagnitude <=
-            distance * distance;
-    }
-
     public void Stop()
     {
-        HasDestination = false;
-        HasArrived = false;
-        IsBlocked = false;
-
-        StopMovement();
+        HasDestination = false; HasArrived = false;
+        SetBlocked(false); ClearPath(); StopMovement();
+        needsPlan = true; stuckTimer = 0f; nextPlanTime = 0f;
     }
-
+    private void ClearPath() { path.Clear(); waypoint = 0; remainingWaypoints = 0; }
+    private void SetBlocked(bool value) { IsBlocked = value; pathBlocked = value; }
     private void StopMovement()
     {
-        Direction = Vector2.zero;
-        IsMoving = false;
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
+        IsMoving = false; Direction = Vector2.zero;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
     }
-
-    // ------------------------------------------------ Physics
-
     private void FixedUpdate()
     {
-        if (!HasDestination || moveSpeed <= 0f)
+        if (!HasDestination || moveSpeed <= 0f) { StopMovement(); return; }
+        if (IsNear(Destination,arrivalDistance))
         {
-            StopMovement();
+            HasDestination = false; HasArrived = true; SetBlocked(false);
+            ClearPath(); StopMovement(); needsPlan = true; stuckTimer = 0f; nextPlanTime = 0f;
             return;
         }
-
-        Vector2 difference =
-            Destination - rb.position;
-
-        float distance = difference.magnitude;
-
-        if (distance <= arrivalDistance)
-        {
-            HasDestination = false;
-            HasArrived = true;
-            IsBlocked = false;
-
-            StopMovement();
-            return;
-        }
-
         HasArrived = false;
-
-        Vector2 desiredDirection =
-            difference.normalized;
-
-        float checkDistance = Mathf.Min(
-            lookAhead,
-            distance);
-
-        Vector2 freeDirection =
-            FindFreeDirection(
-                desiredDirection,
-                checkDistance);
-
-        if (freeDirection == Vector2.zero)
+        NavigationGrid2D grid = Grid;
+        if (grid == null || !grid.isActiveAndEnabled)
         {
-            IsBlocked = true;
-
-            StopMovement();
-            return;
+            if (!warnedMissingGrid) { Debug.LogError("[ComradeMotor] No active NavigationGrid2D.",this); warnedMissingGrid = true; }
+            SetBlocked(true); StopMovement(); return;
         }
-
-        IsBlocked = false;
-
-        Direction = freeDirection;
-        FacingDirection = freeDirection;
-
-        IsMoving = true;
-
-        // Avoid overshooting nearby destinations.
-        float finalSpeed = Mathf.Min(
-            moveSpeed,
-            Mathf.Max(0f, distance - arrivalDistance) /
-                Time.fixedDeltaTime);
-
-        rb.linearVelocity =
-            Direction * finalSpeed;
-    }
-
-    // ------------------------------------------------ Obstacle avoidance
-
-    private Vector2 FindFreeDirection(
-        Vector2 preferred,
-        float checkDistance)
-    {
-        if (IsDirectionFree(
-                preferred,
-                checkDistance))
+        warnedMissingGrid = false;
+        float radius = AgentRadius();
+        if ((Destination-plannedTarget).sqrMagnitude >= movingTargetThreshold*movingTargetThreshold)
+            needsPlan = true;
+        // Track actual motion; invalidate a path that is not making progress.
+        if (IsMoving)
         {
-            return preferred;
+            if ((rb.position-progressPosition).sqrMagnitude >= 0.01f*0.01f)
+            { progressPosition = rb.position; stuckTimer = 0f; }
+            else stuckTimer += Time.fixedDeltaTime;
+            if (stuckTimer >= stuckTimeout) { needsPlan = true; ClearPath(); SetBlocked(true); stuckTimer = 0f; }
         }
-
-        Vector2 bestDirection = Vector2.zero;
-
-        float bestScore = float.NegativeInfinity;
-
-        int samples = Mathf.Max(4, directionSamples);
-
-        float angleStep = 360f / samples;
-
-        float preferredAngle = Mathf.Atan2(
-            preferred.y,
-            preferred.x) * Mathf.Rad2Deg;
-
-        for (int i = 0; i < samples; i++)
+        if (waypoint >= path.Count) needsPlan = true;
+        if (needsPlan && Time.time >= nextPlanTime)
         {
-            float angle =
-                (preferredAngle + i * angleStep) *
-                Mathf.Deg2Rad;
-
-            Vector2 candidate = new Vector2(
-                Mathf.Cos(angle),
-                Mathf.Sin(angle));
-
-            if (!IsDirectionFree(
-                    candidate,
-                    checkDistance))
-            {
-                continue;
-            }
-
-            // Prefer directions closer to the destination.
-            float score = Vector2.Dot(
-                candidate,
-                preferred);
-
-            // Prefer the current direction slightly
-            // to reduce rapid direction changes.
-            score += Vector2.Dot(
-                candidate,
-                FacingDirection) * 0.15f;
-
-            if (score <= bestScore)
-                continue;
-
-            bestScore = score;
-            bestDirection = candidate;
+            nextPlanTime = Time.time + repathInterval;
+            plannedTarget = Destination;
+            waypoint = 0;
+            needsPlan = !grid.TryFindPath(rb.position,Destination,arrivalDistance,radius,obstacleLayers,path);
+            SetBlocked(needsPlan);
+            stuckTimer = 0f; progressPosition = rb.position;
         }
-
-        return bestDirection;
-    }
-
-    private bool IsDirectionFree(
-        Vector2 direction,
-        float distance)
-    {
-        castHits.Clear();
-
-        int count = rb.Cast(
-            direction,
-            obstacleFilter,
-            castHits,
-            distance);
-
-        for (int i = 0; i < count; i++)
+        // Small waypoint tolerance, but never skip an unsafe corner.
+        while (waypoint < path.Count-1 && IsNear(path[waypoint],0.035f) &&
+               grid.IsSegmentClear(rb.position,path[waypoint+1],radius,obstacleLayers)) waypoint++;
+        remainingWaypoints = Mathf.Max(0,path.Count-waypoint);
+        if (waypoint >= path.Count) { SetBlocked(true); StopMovement(); return; }
+        Vector2 delta = path[waypoint]-rb.position;
+        float distance = delta.magnitude;
+        if (distance <= 0.005f)
         {
-            RaycastHit2D hit = castHits[i];
-
-            if (hit.collider == null)
-                continue;
-
-            if (hit.rigidbody == rb)
-                continue;
-
-            if (Vector2.Dot(
-                    hit.normal,
-                    direction) < -0.01f)
-            {
-                return false;
-            }
+            waypoint++;
+            remainingWaypoints = Mathf.Max(0,path.Count-waypoint);
+            if (waypoint >= path.Count) needsPlan = true;
+            StopMovement(); return;
         }
-
-        return true;
+        // Recheck the current segment so a newly closed gate cannot be crossed.
+        if (!grid.IsSegmentClear(rb.position,path[waypoint],radius,obstacleLayers))
+        {
+            ClearPath(); needsPlan = true; SetBlocked(true); StopMovement(); return;
+        }
+        SetBlocked(false);
+        Direction = delta/distance; FacingDirection = Direction; IsMoving = true;
+        float speed = Mathf.Min(moveSpeed,distance/Time.fixedDeltaTime);
+        rb.linearVelocity = Direction*speed;
     }
-
-    private void OnDisable()
-    {
-        Stop();
-    }
-
+    private void OnDisable() { Stop(); }
 #if UNITY_EDITOR
-
     private void OnDrawGizmosSelected()
     {
-        if (!Application.isPlaying ||
-            !HasDestination)
+        if (!Application.isPlaying || !HasDestination) return;
+        Gizmos.color = IsBlocked ? Color.red : Color.green;
+        Vector3 from = transform.position;
+        for (int i = waypoint; i < path.Count; i++)
         {
-            return;
+            Vector3 to = path[i]; Gizmos.DrawLine(from,to); Gizmos.DrawWireSphere(to,0.06f); from = to;
         }
-
-        Gizmos.color = Color.cyan;
-
-        Gizmos.DrawLine(
-            transform.position,
-            Destination);
-
-        Gizmos.DrawWireSphere(
-            Destination,
-            arrivalDistance);
-
-        Gizmos.color = Color.yellow;
-
-        Gizmos.DrawLine(
-            transform.position,
-            transform.position +
-                (Vector3)(Direction * lookAhead));
+        Gizmos.color = Color.cyan; Gizmos.DrawWireSphere(Destination,arrivalDistance);
     }
-
 #endif
 }
