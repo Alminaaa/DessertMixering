@@ -1,6 +1,4 @@
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 [RequireComponent(typeof(InteractionZone))]
 public class TipBoxUpgradeZone : MonoBehaviour
@@ -8,81 +6,90 @@ public class TipBoxUpgradeZone : MonoBehaviour
     [Header("References")]
     [SerializeField] private InteractionZone zone;
     [SerializeField] private TipBox tipBox;
-    [Header("Payment")]
-    [SerializeField, Min(0.1f)] private float fillDuration = 2f;
-    [SerializeField] private bool requireReentry = true;
-    [Header("UI")]
-    [SerializeField] private Image fillImage;
-    [SerializeField] private TMP_Text costLabel;
-    [SerializeField] private TMP_Text titleLabel;
-    [SerializeField] private TMP_Text levelLabel;
-    [SerializeField] private TMP_Text valueLabel;
-    [SerializeField, Min(0.1f)] private float fillSmoothing = 3f;
-    [Header("Payment Visuals (Optional)")]
-    [SerializeField] private SpriteRenderer itemVisualPrefab;
-    [SerializeField, Min(0.02f)] private float coinInterval = 0.06f;
-    [SerializeField] private int flyingSortingOrder = 20;
-    [SerializeField] private AudioClip payTickSFX;
-    private float accumulator, nextCoinTime, displayedFill;
-    private bool purchasedThisVisit;
-    private int lastLevel = -1;
+
+    private bool openedThisVisit;
+    private bool reportedInside;
 
     private void Awake()
     {
-        if (zone == null) zone = GetComponent<InteractionZone>();
-        if (tipBox == null) tipBox = GetComponentInParent<TipBox>();
+        if (zone == null)
+            zone = GetComponent<InteractionZone>();
+
+        if (tipBox == null)
+            tipBox = GetComponentInParent<TipBox>();
     }
+
+    private void OnEnable()
+    {
+        Debug.Log(
+            "[TIPBOX DEBUG] Upgrade zone active. " +
+            "Position: " + transform.position,
+            this
+        );
+    }
+
     private void Update()
     {
-        if (tipBox == null || zone == null || (SaveManager.Instance != null && !SaveManager.Instance.IsLoaded)) return;
-        UpdatePayment(Time.deltaTime);
-        RefreshUI();
-    }
-    private void UpdatePayment(float dt)
-    {
-        if (!zone.IsPlayerInside) { accumulator = 0; purchasedThisVisit = false; return; }
-        if (requireReentry && purchasedThisVisit) return;
-        var player = zone.Player;
-        if (!tipBox.HasValidUpgrade || player == null) { accumulator = 0; return; }
-        int previous = tipBox.TipLevel;
-        float duration = Mathf.Max(0.1f, fillDuration);
-        if (tipBox.RemainingCost == 0)
+        BusinessUpgradeUI ui = BusinessUpgradeUI.Instance;
+
+        if (zone == null || !zone.IsPlayerInside)
         {
-            accumulator += dt;
-            if (accumulator < duration) return;
-            tipBox.PayUpgrade(0);
+            openedThisVisit = false;
+            reportedInside = false;
+
+            if (ui != null)
+                ui.CloseFor(zone);
+
+            return;
         }
-        else
+
+        if (!reportedInside)
         {
-            if (player.GetCount(tipBox.MoneyItem) <= 0) { accumulator = 0; return; }
-            accumulator += tipBox.NextUpgradeCost / duration * dt;
-            int requested = Mathf.FloorToInt(accumulator);
-            if (requested <= 0) return;
-            accumulator -= requested;
-            if (tipBox.PayUpgrade(requested) > 0) SpawnCoin(player);
+            reportedInside = true;
+
+            Debug.Log(
+                "[TIPBOX DEBUG] Player entered zone.",
+                this
+            );
+
+            Debug.Log(
+                "[TIPBOX DEBUG] UI found: " + (ui != null) +
+                " | TipBox found: " + (tipBox != null) +
+                " | TipBox available: " +
+                (tipBox != null && tipBox.IsAvailable) +
+                " | Save loaded: " +
+                (SaveManager.Instance == null ||
+                 SaveManager.Instance.IsLoaded) +
+                " | TimeScale: " + Time.timeScale,
+                this
+            );
         }
-        if (tipBox.TipLevel != previous) { purchasedThisVisit = true; accumulator = 0; }
+
+        if (!openedThisVisit && ui != null && tipBox != null)
+        {
+            openedThisVisit = ui.TryOpen(zone, tipBox);
+
+            if (openedThisVisit)
+            {
+                Debug.Log(
+                    "[TIPBOX DEBUG] Panel opened successfully.",
+                    this
+                );
+            }
+        }
     }
-    private void SpawnCoin(PlayerInventory player)
+
+    private void OnDisable()
     {
-        if (Time.time < nextCoinTime) return;
-        nextCoinTime = Time.time + coinInterval;
-        if (itemVisualPrefab != null)
-            ItemFlyer.Spawn(itemVisualPrefab, tipBox.MoneyItem, player.transform.position + Vector3.up * 0.6f,
-                transform, Vector3.zero, 0.3f, 0.8f, flyingSortingOrder, 0.5f);
-        SoundPlayer.Play(payTickSFX, 0.6f, 0.1f);
+        openedThisVisit = false;
+        reportedInside = false;
+
+        if (BusinessUpgradeUI.Instance != null)
+            BusinessUpgradeUI.Instance.CloseFor(zone);
+
+        Debug.Log(
+            "[TIPBOX DEBUG] Upgrade zone disabled.",
+            this
+        );
     }
-    private void RefreshUI()
-    {
-        float target = tipBox.PaymentProgress01;
-        displayedFill = lastLevel != tipBox.TipLevel ? target : Mathf.MoveTowards(displayedFill, target, fillSmoothing * Time.deltaTime);
-        lastLevel = tipBox.TipLevel;
-        if (fillImage != null) fillImage.fillAmount = displayedFill;
-        SetText(costLabel, tipBox.IsMaxed ? "MAX" : tipBox.IsLocked ? "LOCKED" : !tipBox.HasValidUpgrade ? "N/A" : tipBox.RemainingCost.ToString());
-        SetText(titleLabel, "TIP");
-        SetText(levelLabel, $"Lv. {tipBox.TipLevel}/{tipBox.UnlockedTipLevelLimit}");
-        SetText(valueLabel, tipBox.IsLocked || tipBox.IsMaxed ? tipBox.CurrentTipAmount.ToString() : $"{tipBox.CurrentTipAmount} > {tipBox.NextTipAmount}");
-    }
-    private static void SetText(TMP_Text label, string value) { if (label != null && label.text != value) label.text = value; }
-    private void OnDisable() { accumulator = 0; nextCoinTime = 0; purchasedThisVisit = false; lastLevel = -1; }
 }
