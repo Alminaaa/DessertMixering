@@ -77,6 +77,7 @@ public class SaveData
         public string id;
         public int level;
         public int paid;
+        public bool workDisabled;
     }
 
     [Serializable]
@@ -102,6 +103,7 @@ public class SaveData
         public string kind;
         public string assignmentId;
         public bool delivering;
+        public bool retiring;
         public bool hasPosition;
         public float x;
         public float y;

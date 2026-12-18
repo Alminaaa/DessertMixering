@@ -11,6 +11,7 @@ public class MixerComrade : MonoBehaviour
     [Tooltip("Unique stable ID for this scene instance. Do not change after release.")]
     [SerializeField] private string saveId;
     public string SaveId => saveId;
+    internal void SetPoolId(string id) => saveId = id;
     public bool IsDelivering => IsDeliveryState();
 
     [Header("Data")]
@@ -109,6 +110,7 @@ public class MixerComrade : MonoBehaviour
     private void Update()
     {
         if (SaveManager.Instance != null && !SaveManager.Instance.IsLoaded) { motor.Stop(); return; }
+        if (Time.timeScale <= 0f) { motor.Stop(); return; }
         RefreshCapacity();
         carriedItems = CarriedItems;
         if (data == null) { EnterIdle(); return; }

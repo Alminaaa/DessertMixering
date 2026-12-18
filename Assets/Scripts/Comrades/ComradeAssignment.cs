@@ -71,6 +71,132 @@ public class ComradeAssignment : MonoBehaviour
 
     public event Action AssignmentsChanged;
 
+    // The existing scene workers are templates and reusable slots.
+    // Pool IDs are deterministic so ComradeSave can restore every slot.
+    private readonly HashSet<CarrierComrade> cookedPool = new HashSet<CarrierComrade>();
+    private Vector3 mixerSpawnPosition, carrierSpawnPosition;
+    private bool poolReady;
+
+    public void PrepareWorkerPool()
+    {
+        if (poolReady) return;
+        poolReady = true;
+        var usedIds = new HashSet<string>();
+        foreach (var mixer in mixers)
+            if (mixer != null)
+            {
+                if (string.IsNullOrWhiteSpace(mixer.SaveId) || !usedIds.Add(mixer.SaveId))
+                    mixer.SetPoolId(NextPoolId("mixer", usedIds));
+            }
+
+        // Raw workers are not part of the active roster anymore.
+        foreach (var carrier in GetComponentsInChildren<CarrierComrade>(true))
+            if (carrier.Mode == CarrierComrade.TransportMode.RawDelivery)
+                carrier.gameObject.SetActive(false);
+
+        foreach (var carrier in carriers)
+        {
+            if (carrier == null) continue;
+            if (string.IsNullOrWhiteSpace(carrier.SaveId) || !usedIds.Add(carrier.SaveId))
+                carrier.SetPoolId(NextPoolId("carrier", usedIds));
+            if (carrier.Mode == CarrierComrade.TransportMode.CookedDelivery)
+                cookedPool.Add(carrier);
+        }
+
+        MixerComrade mixerTemplate = mixers.Count > 0 ? mixers[0] : null;
+        CarrierComrade carrierTemplate = null;
+        foreach (var carrier in carriers)
+            if (cookedPool.Contains(carrier)) { carrierTemplate = carrier; break; }
+
+        if (mixerTemplate != null) mixerSpawnPosition = mixerTemplate.transform.position;
+        if (carrierTemplate != null) carrierSpawnPosition = carrierTemplate.transform.position;
+
+        foreach (var mixer in mixers) ResetMixer(mixer);
+        foreach (var carrier in carriers) ResetCarrier(carrier);
+
+        int mixerCapacity = 0, carrierCapacity = 0;
+        foreach (var slot in areas)
+            if (slot != null && slot.area != null) mixerCapacity += Mathf.Max(0, slot.maxComrades);
+        foreach (var route in carrierRoutes)
+            if (route != null && route.mode == CarrierComrade.TransportMode.CookedDelivery)
+                carrierCapacity += Mathf.Max(0, route.maxComrades);
+
+        while (mixerTemplate != null && mixers.Count < mixerCapacity)
+        {
+            var worker = Instantiate(mixerTemplate, transform);
+            worker.SetPoolId(NextPoolId("mixer", usedIds));
+            worker.name = worker.SaveId;
+            mixers.Add(worker);
+            ResetMixer(worker);
+        }
+        while (carrierTemplate != null && cookedPool.Count < carrierCapacity)
+        {
+            var worker = Instantiate(carrierTemplate, transform);
+            worker.SetPoolId(NextPoolId("carrier", usedIds));
+            worker.name = worker.SaveId;
+            carriers.Add(worker);
+            cookedPool.Add(worker);
+            ResetCarrier(worker);
+        }
+        if (mixerTemplate == null || carrierTemplate == null)
+            Debug.LogWarning("[ComradeAssignment] Assign an existing Mixer and Cooked Carrier in the roster.", this);
+    }
+
+    private static string NextPoolId(string kind, HashSet<string> used)
+    {
+        int i = 1;
+        string id;
+        do { id = $"pool_{kind}_{i++:D2}"; } while (!used.Add(id));
+        return id;
+    }
+
+    private void ResetMixer(MixerComrade worker)
+    {
+        if (worker == null) return;
+        worker.RestoreSavedState(new SaveData.ComradeWorkerState(), null, null, storage);
+        worker.gameObject.SetActive(false);
+    }
+
+    private void ResetCarrier(CarrierComrade worker)
+    {
+        if (worker == null) return;
+        worker.RestoreSavedState(new SaveData.ComradeWorkerState(), null, storage);
+        worker.gameObject.SetActive(false);
+    }
+
+    public bool IsCookedPoolWorker(CarrierComrade carrier) => cookedPool.Contains(carrier);
+
+    public bool CanAddMixerToArea(EnemyArea area)
+    {
+        if (area == null || !area.isActiveAndEnabled || GetFreeSlots(area) <= 0) return false;
+        foreach (var worker in mixers)
+            if (worker != null && worker.AssignedArea == null && worker.CarriedItems == 0) return true;
+        return false;
+    }
+
+    public bool CanAddCookedCarrier(string routeId)
+    {
+        var route = FindCarrierRoute(routeId);
+        if (route == null || route.mode != CarrierComrade.TransportMode.CookedDelivery ||
+            !IsRouteAvailable(routeId) || GetFreeCarrierSlots(routeId) <= 0) return false;
+        foreach (var worker in carriers)
+            if (worker != null && cookedPool.Contains(worker) && !worker.IsAssigned &&
+                worker.CanChangeAssignment && !worker.Retiring) return true;
+        return false;
+    }
+
+    private void Update()
+    {
+        if (SaveManager.Instance != null && !SaveManager.Instance.IsLoaded) return;
+        foreach (var worker in mixers)
+            if (worker != null && worker.gameObject.activeSelf && worker.AssignedArea == null && worker.CarriedItems == 0)
+            {
+                worker.gameObject.SetActive(false);
+                NotifyChanged();
+            }
+    }
+
+
     // ------------------------------------------------ Initialization
 
     private void Awake()
@@ -90,6 +216,7 @@ public class ComradeAssignment : MonoBehaviour
                        !uniqueCarriers.Add(carrier));
 
         ValidateRoutes();
+        PrepareWorkerPool();
     }
 
     private void ValidateRoutes()
@@ -284,89 +411,46 @@ public class ComradeAssignment : MonoBehaviour
         return true;
     }
 
-    public bool SetAssignedCount(
-        EnemyArea area,
-        int desiredCount)
+    public bool SetAssignedCount(EnemyArea area, int desiredCount)
     {
-        AreaSlot slot = FindAreaSlot(area);
-
-        if (slot == null ||
-            desiredCount < 0 ||
-            desiredCount > GetMaxAssignedCount(area))
-        {
-            return false;
-        }
-
-        int currentCount = GetAssignedCount(area);
-
-        if (desiredCount == currentCount)
-            return true;
-
-        if (desiredCount > currentCount)
-        {
-            if (!area.isActiveAndEnabled)
-                return false;
-
-            int needed = desiredCount - currentCount;
-
-            if (UnassignedCount < needed)
-                return false;
-
-            foreach (MixerComrade mixer in mixers)
-            {
-                if (!IsAvailable(mixer) ||
-                    mixer.AssignedArea != null)
-                {
-                    continue;
-                }
-
-                if (TryAssignMixer(mixer, area))
-                    needed--;
-
-                if (needed <= 0)
-                    break;
-            }
-
-            return needed == 0;
-        }
-
-        int toRemove = currentCount - desiredCount;
-
-        for (int i = mixers.Count - 1; i >= 0; i--)
-        {
-            MixerComrade mixer = mixers[i];
-
-            if (!IsAvailable(mixer) ||
-                mixer.AssignedArea != area)
-            {
-                continue;
-            }
-
-            mixer.AssignArea(null);
-
-            toRemove--;
-
-            if (toRemove <= 0)
-                break;
-        }
-
-        NotifyChanged();
-
-        return toRemove == 0;
+        if (FindAreaSlot(area) == null || desiredCount < 0 || desiredCount > GetMaxAssignedCount(area)) return false;
+        while (GetAssignedCount(area) < desiredCount)
+            if (!AddMixerToArea(area)) return false;
+        while (GetAssignedCount(area) > desiredCount)
+            if (!RemoveMixerFromArea(area)) return false;
+        return true;
     }
 
     public bool AddMixerToArea(EnemyArea area)
     {
-        return SetAssignedCount(
-            area, GetAssignedCount(area) + 1);
+        if (!CanAddMixerToArea(area)) return false;
+        foreach (var worker in mixers)
+        {
+            if (worker == null || worker.AssignedArea != null || worker.CarriedItems != 0) continue;
+            if (!worker.gameObject.activeSelf)
+            {
+                worker.transform.position = mixerSpawnPosition;
+                worker.gameObject.SetActive(true);
+            }
+            if (TryAssignMixer(worker, area)) return true;
+            worker.gameObject.SetActive(false);
+        }
+        return false;
     }
 
     public bool RemoveMixerFromArea(EnemyArea area)
     {
-        int count = GetAssignedCount(area);
-
-        return count > 0 &&
-               SetAssignedCount(area, count - 1);
+        if (area == null) return false;
+        for (int i = mixers.Count - 1; i >= 0; i--)
+        {
+            var worker = mixers[i];
+            if (!IsAvailable(worker) || worker.AssignedArea != area) continue;
+            worker.AssignArea(null);
+            if (worker.CarriedItems == 0) worker.gameObject.SetActive(false);
+            NotifyChanged();
+            return true;
+        }
+        return false;
     }
 
     // ================================================= Carrier assignment
@@ -520,7 +604,7 @@ public class ComradeAssignment : MonoBehaviour
 
         foreach (CarrierComrade carrier in carriers)
         {
-            if (IsAvailable(carrier) &&
+            if (IsAvailable(carrier) && !carrier.Retiring &&
                 MatchesRoute(carrier, route))
             {
                 count++;
@@ -564,7 +648,8 @@ public class ComradeAssignment : MonoBehaviour
 
         CarrierRoute route = FindCarrierRoute(routeId);
 
-        if (route == null)
+        if (route == null || route.mode != CarrierComrade.TransportMode.CookedDelivery ||
+            !cookedPool.Contains(carrier) || carrier.Retiring)
             return false;
 
         if (MatchesRoute(carrier, route))
@@ -620,117 +705,46 @@ public class ComradeAssignment : MonoBehaviour
 
     public bool AddCarrierToRoute(string routeId)
     {
-        if (!IsRouteAvailable(routeId) ||
-            GetFreeCarrierSlots(routeId) <= 0)
+        if (!CanAddCookedCarrier(routeId)) return false;
+        foreach (var worker in carriers)
         {
-            return false;
-        }
-
-        foreach (CarrierComrade carrier in carriers)
-        {
-            if (!IsAvailable(carrier) ||
-                carrier.IsAssigned ||
-                !carrier.CanChangeAssignment)
+            if (worker == null || !cookedPool.Contains(worker) || worker.IsAssigned ||
+                !worker.CanChangeAssignment || worker.Retiring) continue;
+            if (!worker.gameObject.activeSelf)
             {
-                continue;
+                worker.transform.position = carrierSpawnPosition;
+                worker.gameObject.SetActive(true);
             }
-
-            return TryAssignCarrier(carrier, routeId);
+            if (TryAssignCarrier(worker, routeId)) return true;
+            worker.gameObject.SetActive(false);
         }
-
         return false;
     }
 
     public bool RemoveCarrierFromRoute(string routeId)
     {
-        CarrierRoute route = FindCarrierRoute(routeId);
-
-        if (route == null)
-            return false;
-
-        // Remove only carriers with empty inventories.
+        var route = FindCarrierRoute(routeId);
+        if (route == null || route.mode != CarrierComrade.TransportMode.CookedDelivery) return false;
         for (int i = carriers.Count - 1; i >= 0; i--)
         {
-            CarrierComrade carrier = carriers[i];
-
-            if (!IsAvailable(carrier) ||
-                !MatchesRoute(carrier, route) ||
-                !carrier.CanChangeAssignment)
-            {
-                continue;
-            }
-
-            return TryUnassignCarrier(carrier);
+            var worker = carriers[i];
+            if (!IsAvailable(worker) || worker.Retiring || !MatchesRoute(worker, route)) continue;
+            worker.RequestRetirement();
+            NotifyChanged();
+            return true;
         }
-
         return false;
     }
 
-    public bool SetAssignedCarrierCount(
-        string routeId,
-        int desiredCount)
+    public bool SetAssignedCarrierCount(string routeId, int desiredCount)
     {
-        CarrierRoute route = FindCarrierRoute(routeId);
-
-        if (route == null ||
-            desiredCount < 0 ||
-            desiredCount > GetMaxCarrierCount(routeId))
-        {
-            return false;
-        }
-
-        int currentCount =
-            GetAssignedCarrierCount(routeId);
-
-        if (desiredCount == currentCount)
-            return true;
-
-        if (desiredCount > currentCount)
-        {
-            int needed = desiredCount - currentCount;
-
-            if (!IsRouteAvailable(routeId) ||
-                UnassignedCarrierCount < needed)
-            {
-                return false;
-            }
-
-            while (needed > 0)
-            {
-                if (!AddCarrierToRoute(routeId))
-                    return false;
-
-                needed--;
-            }
-
-            return true;
-        }
-
-        int toRemove = currentCount - desiredCount;
-
-        int removable = 0;
-
-        foreach (CarrierComrade carrier in carriers)
-        {
-            if (IsAvailable(carrier) &&
-                MatchesRoute(carrier, route) &&
-                carrier.CanChangeAssignment)
-            {
-                removable++;
-            }
-        }
-
-        if (removable < toRemove)
-            return false;
-
-        while (toRemove > 0)
-        {
-            if (!RemoveCarrierFromRoute(routeId))
-                return false;
-
-            toRemove--;
-        }
-
+        var route = FindCarrierRoute(routeId);
+        if (route == null || route.mode != CarrierComrade.TransportMode.CookedDelivery ||
+            desiredCount < 0 || desiredCount > GetMaxCarrierCount(routeId)) return false;
+        while (GetAssignedCarrierCount(routeId) < desiredCount)
+            if (!AddCarrierToRoute(routeId)) return false;
+        while (GetAssignedCarrierCount(routeId) > desiredCount)
+            if (!RemoveCarrierFromRoute(routeId)) return false;
         return true;
     }
 

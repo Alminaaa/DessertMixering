@@ -27,6 +27,9 @@ public class ComradeSave : MonoBehaviour, ISaveable
 
     private readonly Dictionary<Transform, Vector2> lastSavedPositions = new Dictionary<Transform, Vector2>();
     private float positionCheckTimer;
+    // Preserve records from retired/missing scene slots, e.g. a legacy Raw carrier.
+    private readonly List<SaveData.ComradeWorkerState> unmatchedWorkerStates =
+        new List<SaveData.ComradeWorkerState>();
 
     private void Awake() { ResolveReferences(); }
 
@@ -40,8 +43,10 @@ public class ComradeSave : MonoBehaviour, ISaveable
     public void OnNewGame()
     {
         ResolveReferences();
+        if (assignment != null) assignment.PrepareWorkerPool();
         if (upgrades != null) upgrades.RestoreProgressFrom(new SaveData());
         lastSavedPositions.Clear();
+        unmatchedWorkerStates.Clear();
     }
 
     public void WriteTo(SaveData data)
@@ -66,15 +71,21 @@ public class ComradeSave : MonoBehaviour, ISaveable
             string routeId = assignment.GetCarrierRouteId(carrier);
             if (carrier.IsAssigned && string.IsNullOrEmpty(routeId))
                 Debug.LogError($"[ComradeSave] No registered route for {carrier.name}.", carrier);
-            data.comradeWorkers.Add(Capture(carrier.SaveId, "carrier", routeId,
-                carrier.IsDelivering, carrier.transform, carrier.Inventory));
+            var state = Capture(carrier.SaveId, "carrier", routeId,
+                carrier.IsDelivering, carrier.transform, carrier.Inventory);
+            state.retiring = carrier.Retiring;
+            data.comradeWorkers.Add(state);
         }
+        foreach (var state in unmatchedWorkerStates)
+            if (state != null && seen.Add(state.id)) data.comradeWorkers.Add(state);
     }
 
     public void LoadFrom(SaveData data)
     {
         ResolveReferences();
         lastSavedPositions.Clear();
+        unmatchedWorkerStates.Clear();
+        if (assignment != null) assignment.PrepareWorkerPool();
         if (upgrades != null) upgrades.RestoreProgressFrom(data);
         if (assignment == null || data.comradeWorkers == null) return;
         var byId = new Dictionary<string, SaveData.ComradeWorkerState>();
@@ -94,6 +105,7 @@ public class ComradeSave : MonoBehaviour, ISaveable
             if (area == null && !string.IsNullOrEmpty(state.assignmentId))
                 Debug.LogWarning($"[ComradeSave] Missing saved area: {state.assignmentId}", mixer);
             mixer.RestoreSavedState(state, area, FindEntryPoint(area), sharedStorage);
+            mixer.gameObject.SetActive(area != null || mixer.CarriedItems > 0);
             lastSavedPositions[mixer.transform] = mixer.transform.position;
         }
         foreach (var carrier in assignment.Carriers)
@@ -105,8 +117,15 @@ public class ComradeSave : MonoBehaviour, ISaveable
             if (route == null && !string.IsNullOrEmpty(state.assignmentId))
                 Debug.LogWarning($"[ComradeSave] Missing saved route: {state.assignmentId}", carrier);
             carrier.RestoreSavedState(state, route, sharedStorage);
+            bool cooked = assignment.IsCookedPoolWorker(carrier) && route != null &&
+                route.mode == CarrierComrade.TransportMode.CookedDelivery;
+            if (cooked && state.retiring && carrier.CarriedItems == 0)
+                carrier.RequestRetirement();
+            else carrier.gameObject.SetActive(cooked);
             lastSavedPositions[carrier.transform] = carrier.transform.position;
         }
+        foreach (var pair in byId)
+            if (!seen.Contains(pair.Key)) unmatchedWorkerStates.Add(pair.Value);
     }
 
     private bool CheckWorkerId(string id, HashSet<string> seen, Component worker)
@@ -124,7 +143,7 @@ public class ComradeSave : MonoBehaviour, ISaveable
         return string.Empty;
     }
 
-    private EnemyArea FindArea(string id)
+    public EnemyArea FindArea(string id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
         foreach (var identity in areaIdentities)

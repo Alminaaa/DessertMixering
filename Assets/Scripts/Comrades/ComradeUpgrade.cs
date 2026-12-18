@@ -104,6 +104,82 @@ public class ComradeUpgrade : MonoBehaviour
         }
         finally { paying = false; }
     }
+    // One role-level purchase advances each non-maxed stat once.
+    // All prices/limits come from the existing five upgrade tracks.
+    private static readonly UpgradeType[] MixerTracks = {
+        UpgradeType.MixerAttackDamage, UpgradeType.MixerAttackSpeed, UpgradeType.MixerInventoryCapacity
+    };
+    private static readonly UpgradeType[] CarrierTracks = {
+        UpgradeType.CarrierMovementSpeed, UpgradeType.CarrierInventoryCapacity
+    };
+    private static UpgradeType[] Tracks(bool mixer) => mixer ? MixerTracks : CarrierTracks;
+
+    public int GetRoleLevel(bool mixer)
+    {
+        int level = int.MaxValue;
+        foreach (var type in Tracks(mixer)) level = Mathf.Min(level, GetLevel(type));
+        return level;
+    }
+
+    public bool IsRoleMaxed(bool mixer)
+    {
+        if (data == null) return false;
+        foreach (var type in Tracks(mixer))
+            if (data.GetTrack(type) == null || !IsMaxed(type)) return false;
+        return true;
+    }
+
+    public bool TryGetRoleCost(bool mixer, out int cost)
+    {
+        cost = 0;
+        if (data == null || moneyItem == null || paying || !isActiveAndEnabled) return false;
+        long total = 0;
+        bool any = false;
+        foreach (var type in Tracks(mixer))
+        {
+            if (data.GetTrack(type) == null) return false;
+            if (IsMaxed(type)) continue;
+            if (!HasValidUpgrade(type) || GetRemainingCost(type) <= 0) return false;
+            total += GetRemainingCost(type);
+            any = true;
+        }
+        if (!any || total > int.MaxValue) return false;
+        cost = (int)total;
+        return true;
+    }
+
+    public bool TryUpgradeRole(bool mixer, Vector3 effectPosition)
+    {
+        if ((SaveManager.Instance != null && !SaveManager.Instance.IsLoaded) ||
+            !TryGetRoleCost(mixer, out int cost)) return false;
+        var player = PlayerInventory.Instance;
+        if (player == null || player.GetCount(moneyItem) < cost) return false;
+        var changed = new List<UpgradeType>();
+        foreach (var type in Tracks(mixer))
+            if (!IsMaxed(type)) changed.Add(type);
+        paying = true;
+        try
+        {
+            if (!player.TryRemove(moneyItem, cost)) return false;
+            foreach (var type in changed)
+            {
+                var entry = GetProgress(type);
+                entry.level = GetLevel(type) + 1;
+                entry.paid = 0;
+            }
+            SaveManager.MarkDirty();
+            SoundPlayer.Play(upgradeSFX);
+            VfxSpawner.Spawn(upgradeVFX, effectPosition, upgradeVFXColor);
+            foreach (var type in changed)
+            {
+                UpgradePurchased?.Invoke(type, GetLevel(type));
+                PaymentChanged?.Invoke(type);
+            }
+            return true;
+        }
+        finally { paying = false; }
+    }
+
     // Save only purchased levels and payments. Level limits remain scene/progression policy.
     public void WriteProgressTo(SaveData save)
     {

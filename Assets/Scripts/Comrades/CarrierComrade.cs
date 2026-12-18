@@ -11,6 +11,24 @@ public class CarrierComrade : MonoBehaviour
     [Tooltip("Unique stable ID for this scene instance. Do not change after release.")]
     [SerializeField] private string saveId;
     public string SaveId => saveId;
+    internal void SetPoolId(string id) => saveId = id;
+    public bool Retiring { get; private set; }
+
+    public void RequestRetirement()
+    {
+        Retiring = true;
+        if (CarriedItems == 0) FinishRetirement();
+        else EnterMoveToDestination();
+        SaveManager.MarkDirty();
+    }
+
+    private void FinishRetirement()
+    {
+        if (!TryClearAssignment()) return;
+        Retiring = false;
+        gameObject.SetActive(false);
+        SaveManager.MarkDirty();
+    }
     public bool IsDelivering => IsDeliveryState();
 
     [Header("Data")]
@@ -75,6 +93,7 @@ public class CarrierComrade : MonoBehaviour
         ComradeAssignment.CarrierRoute route, ComradeStorage sharedStorage)
     {
         EnsureInventory();
+        Retiring = saved.retiring;
         assignedOven = route != null ? route.oven : null;
         assignedCounter = route != null && route.mode == TransportMode.CookedDelivery ? route.counter : null;
         transportMode = route != null ? route.mode : TransportMode.RawDelivery;
@@ -103,9 +122,15 @@ public class CarrierComrade : MonoBehaviour
     private void Update()
     {
         if (SaveManager.Instance != null && !SaveManager.Instance.IsLoaded) { motor.Stop(); return; }
+        if (Time.timeScale <= 0f) { motor.Stop(); return; }
         RefreshCapacity();
         carriedItems = CarriedItems;
         if (data == null || Inventory == null) { EnterIdle(); return; }
+        if (Retiring)
+        {
+            if (CarriedItems == 0) { FinishRetirement(); return; }
+            if (!IsDeliveryState()) EnterMoveToDestination();
+        }
         if (!HasValidAssignment()) { motor.Stop(); currentState = CarriedItems > 0 ? State.WaitForDestination : State.Idle; return; }
         float dt = Time.deltaTime;
         transferTimer = Mathf.Max(0f, transferTimer - dt);
@@ -196,10 +221,10 @@ public class CarrierComrade : MonoBehaviour
         if (IsInventoryFull) { EnterMoveToDestination(); return; }
         if (!IsSourceAvailable() || !IsDestinationAvailable()) return;
         if (!motor.IsNear(GetSourcePosition(), accessDistance)) { EnterMoveToSource(); return; }
-        if (CarriedItems > 0 && partialDeliveryTimeout > 0f)
+        if (CarriedItems > 0)
         {
             productWaitTimer += dt;
-            if (productWaitTimer >= partialDeliveryTimeout) { EnterMoveToDestination(); return; }
+            if (productWaitTimer >= (partialDeliveryTimeout > 0f ? partialDeliveryTimeout : 1.5f)) { EnterMoveToDestination(); return; }
         }
         if (transferTimer <= 0f) currentState = State.CollectProduct;
     }
@@ -255,7 +280,11 @@ public class CarrierComrade : MonoBehaviour
         if (accepted <= 0) { currentState = State.WaitForDestination; return; }
         Inventory.Remove(item, accepted);
         SaveManager.MarkDirty();
-        if (CarriedItems <= 0) EnterMoveToSource();
+        if (CarriedItems <= 0)
+        {
+            if (Retiring) FinishRetirement();
+            else EnterMoveToSource();
+        }
     }
     private int DepositToDestination(ItemData item, Vector3 from)
     {

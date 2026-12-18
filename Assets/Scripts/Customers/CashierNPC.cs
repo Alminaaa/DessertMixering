@@ -104,6 +104,30 @@ public class CashierNPC : MonoBehaviour, ISaveable
         return amount;
     }
 
+
+    private bool workDisabled = true;
+
+    public bool IsWorking => IsAvailable && !workDisabled;
+
+    public void SetWorking(bool working)
+    {
+        if (!IsAvailable) return;
+        workDisabled = !working;
+        RefreshWorkerVisual();
+        SaveManager.MarkDirty();
+    }
+
+    private void RefreshWorkerVisual()
+    {
+        Transform visual = transform.Find("Visual");
+        if (visual != null) visual.gameObject.SetActive(!workDisabled);
+    }
+
+    private void OnEnable()
+    {
+        RefreshWorkerVisual();
+    }
+
     private void CompleteUpgrade()
     {
         if (!HasValidUpgrade || RemainingCost != 0)
@@ -124,6 +148,8 @@ public class CashierNPC : MonoBehaviour, ISaveable
     {
         SpeedLevel = StartLevel;
         SpeedPaid = 0;
+        workDisabled = true;
+        RefreshWorkerVisual();
     }
 
     public void WriteTo(SaveData saveData)
@@ -134,7 +160,13 @@ public class CashierNPC : MonoBehaviour, ISaveable
         if (saveData.cashiers == null)
             saveData.cashiers = new List<SaveData.CashierState>();
 
-        saveData.cashiers.Add(new SaveData.CashierState { id = saveId, level = SpeedLevel, paid = SpeedPaid });
+        saveData.cashiers.Add(new SaveData.CashierState
+        {
+            id = saveId,
+            level = SpeedLevel,
+            paid = SpeedPaid,
+            workDisabled = workDisabled
+        });
     }
 
     public void LoadFrom(SaveData saveData)
@@ -156,6 +188,8 @@ public class CashierNPC : MonoBehaviour, ISaveable
 
             SpeedLevel = Mathf.Clamp(savedLevel, StartLevel, MaxSpeedLevel);
             SpeedPaid = Mathf.Clamp(state.paid, 0, NextUpgradeCost);
+            workDisabled = state.workDisabled;
+            RefreshWorkerVisual();
             break;
         }
     }

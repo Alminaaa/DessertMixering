@@ -4167,6 +4167,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2934213675500605013}
+  - component: {fileID: 1715812815126848532}
   m_Layer: 5
   m_Name: ComradePanel
   m_TagString: Untagged
@@ -4198,6 +4199,55 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1715812815126848532
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2607514793926562319}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12c48492c8966ec48be1064e940846fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ComradeWorkersUI
+  assignment: {fileID: 0}
+  pudingArea: {fileID: 0}
+  sutlacArea: {fileID: 0}
+  mixerPuding:
+    minusButton: {fileID: 0}
+    countText: {fileID: 0}
+    plusButton: {fileID: 0}
+  mixerSutlac:
+    minusButton: {fileID: 0}
+    countText: {fileID: 0}
+    plusButton: {fileID: 0}
+  pudingRouteId: puding_cooked
+  sutlacRouteId: sutlac_cooked
+  carrierPuding:
+    minusButton: {fileID: 0}
+    countText: {fileID: 0}
+    plusButton: {fileID: 0}
+  carrierSutlac:
+    minusButton: {fileID: 0}
+    countText: {fileID: 0}
+    plusButton: {fileID: 0}
+  cashier: {fileID: 0}
+  cashierControls:
+    minusButton: {fileID: 0}
+    countText: {fileID: 0}
+    plusButton: {fileID: 0}
+  cashierUpgradeButton: {fileID: 0}
+  cashierUpgradeCostText: {fileID: 0}
+  cashierLevelText: {fileID: 0}
+  upgrades: {fileID: 0}
+  mixerUpgradeButton: {fileID: 0}
+  mixerUpgradeCostText: {fileID: 0}
+  mixerLevelText: {fileID: 0}
+  carrierUpgradeButton: {fileID: 0}
+  carrierUpgradeCostText: {fileID: 0}
+  carrierLevelText: {fileID: 0}
+  statusText: {fileID: 0}
 --- !u!1 &2695623473574087675
 GameObject:
   m_ObjectHideFlags: 0
@@ -4369,7 +4419,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -508}
   m_SizeDelta: {x: 115, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2233753384299945671
@@ -9929,7 +9979,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -505}
   m_SizeDelta: {x: 115, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7263567049338059785
@@ -11772,7 +11822,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -998}
   m_SizeDelta: {x: 115, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7014555598682708979

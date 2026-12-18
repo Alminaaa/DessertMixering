@@ -73,13 +73,17 @@ public class CashDesk : MonoBehaviour
         cashier != null &&
         cashier.IsAvailable;
 
+        public bool IsCashierWorking =>
+    cashier != null && cashier.IsWorking;
+
     public bool IsManualPaymentActive =>
         zone != null &&
         zone.IsPlayerInside;
 
     public bool IsAutomaticPaymentActive =>
-        HasCashier &&
-        !IsManualPaymentActive;
+    IsCashierWorking &&
+    !IsManualPaymentActive;
+
 
     public bool IsProcessingPayment { get; private set; }
 
@@ -163,8 +167,7 @@ public class CashDesk : MonoBehaviour
         bool manualPayment =
             IsManualPaymentActive;
 
-        bool automaticPayment =
-            HasCashier;
+        bool automaticPayment = IsCashierWorking;
 
         PlayerInventory inventory =
             PlayerInventory.Instance;
