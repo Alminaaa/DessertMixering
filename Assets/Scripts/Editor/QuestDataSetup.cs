@@ -79,7 +79,7 @@ public static class QuestDataSetup
             Task("Make 30 sales", QuestGoal.Sell, 30),
             // Design list: "upgrade prices 10 times". Only 9 upgrades fit under the level 10 limit,
             // so this asks for the level instead.
-            Task("Raise the pudding price to level 10", QuestGoal.ReachPriceLevel, 10, pudingCooked)
+            Task("Raise the donut price to level 10", QuestGoal.ReachPriceLevel, 10, pudingCooked)
         };
         b.levelLimitRewards = new List<LevelLimitReward>
         {
@@ -98,7 +98,7 @@ public static class QuestDataSetup
             Task("Collect 40 desserts", QuestGoal.Collect, 40),
             Task("Make 50 sales", QuestGoal.Sell, 50),
             Task("Spend 5000 money", QuestGoal.SpendMoney, 5000),
-            Task("Raise the pudding price to level 20", QuestGoal.ReachPriceLevel, 20, pudingCooked)
+            Task("Raise the donut price to level 20", QuestGoal.ReachPriceLevel, 20, pudingCooked)
         };
         c.levelLimitRewards = new List<LevelLimitReward>
         {
@@ -110,13 +110,13 @@ public static class QuestDataSetup
         QuestGroup d = GetGroup("Quest_4_D", "kitchen1_d", "D", false);
         d.tasks = new List<QuestTask>
         {
-            Task("Collect 20 sutlac", QuestGoal.Collect, 20, sutlacRaw),
-            Task("Raise the sutlac price to level 5", QuestGoal.ReachPriceLevel, 5, sutlacCooked),
+            Task("Collect 20 croissants", QuestGoal.Collect, 20, sutlacRaw),
+            Task("Raise the croissant price to level 5", QuestGoal.ReachPriceLevel, 5, sutlacCooked),
             Task("Earn 3000 money", QuestGoal.EarnMoney, 3000),
             Task("Sell 60 desserts", QuestGoal.Sell, 60),
             Task("Spend 7000 money", QuestGoal.SpendMoney, 7000),
             Task("Raise the tip box to level 10", QuestGoal.ReachTipLevel, 10),
-            Task("Raise the sutlac price to level 15", QuestGoal.ReachPriceLevel, 15, sutlacCooked)
+            Task("Raise the croissant price to level 15", QuestGoal.ReachPriceLevel, 15, sutlacCooked)
         };
         d.levelLimitRewards = new List<LevelLimitReward>
         {
@@ -131,8 +131,8 @@ public static class QuestDataSetup
         e.tasks = new List<QuestTask>
         {
             Task("Raise the cashier speed to level 10", QuestGoal.ReachCashierLevel, 10),
-            Task("Raise the sutlac price to level 20", QuestGoal.ReachPriceLevel, 20, sutlacCooked),
-            Task("Raise the pudding price to level 30", QuestGoal.ReachPriceLevel, 30, pudingCooked),
+            Task("Raise the croissant price to level 20", QuestGoal.ReachPriceLevel, 20, sutlacCooked),
+            Task("Raise the donut price to level 30", QuestGoal.ReachPriceLevel, 30, pudingCooked),
             Task("Raise the tip box to level 15", QuestGoal.ReachTipLevel, 15),
             Task("Sell 100 desserts", QuestGoal.Sell, 100),
             Task("Earn 10000 money", QuestGoal.EarnMoney, 10000),
@@ -143,7 +143,7 @@ public static class QuestDataSetup
 
         // ---------------------------------------------------- Database
         QuestDatabase database = GetOrCreate<QuestDatabase>("QuestDatabase");
-        database.regionName = "Pudding Kitchen";
+        database.regionName = "Donut Kitchen";
         database.groups = new List<QuestGroup> { tutorial, a, b, c, d, e };
 
         foreach (Object asset in new Object[] { tutorial, a, b, c, d, e, database })

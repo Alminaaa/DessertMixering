@@ -31,8 +31,13 @@ public class QuestEntryUI : MonoBehaviour
     [SerializeField] private CanvasGroup canvasGroup;
 
     [Header("Look")]
+    [Tooltip("Used when there are no button sprites below.")]
     [SerializeField] private Color claimLockedColor = new Color(0.6f, 0.6f, 0.6f, 1f);
     [SerializeField] private Color claimReadyColor = new Color(0.22f, 0.68f, 0.3f, 1f);
+
+    [Tooltip("Optional art: the claim button before and after the task is finished. When set, colors are not used.")]
+    [SerializeField] private Sprite claimLockedSprite;
+    [SerializeField] private Sprite claimReadySprite;
     [SerializeField, Range(0f, 1f)] private float claimedAlpha = 0.5f;
 
     /// <summary>Where the star starts when this task is claimed.</summary>
@@ -79,8 +84,18 @@ public class QuestEntryUI : MonoBehaviour
 
         if (progressFill != null)
         {
-            progressFill.anchorMin = new Vector2(0f, progressFill.anchorMin.y);
-            progressFill.anchorMax = new Vector2(amount, progressFill.anchorMax.y);
+            Image fillImage = progressFill.GetComponent<Image>();
+
+            if (fillImage != null && fillImage.type == Image.Type.Filled)
+            {
+                // Art bars are cut, not squeezed.
+                fillImage.fillAmount = amount;
+            }
+            else
+            {
+                progressFill.anchorMin = new Vector2(0f, progressFill.anchorMin.y);
+                progressFill.anchorMax = new Vector2(amount, progressFill.anchorMax.y);
+            }
         }
 
         if (progressText != null)
@@ -95,7 +110,17 @@ public class QuestEntryUI : MonoBehaviour
         }
 
         if (claimButtonImage != null)
-            claimButtonImage.color = canClaim ? claimReadyColor : claimLockedColor;
+        {
+            if (claimReadySprite != null && claimLockedSprite != null)
+            {
+                claimButtonImage.sprite = canClaim ? claimReadySprite : claimLockedSprite;
+                claimButtonImage.color = Color.white;
+            }
+            else
+            {
+                claimButtonImage.color = canClaim ? claimReadyColor : claimLockedColor;
+            }
+        }
 
         if (claimButtonText != null)
             claimButtonText.text = "Claim";
