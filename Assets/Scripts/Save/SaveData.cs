@@ -46,6 +46,9 @@ public class SaveData
     /// <summary>Totals counted by GameStats (desserts sold, money earned...).</summary>
     public List<StatValue> stats = new List<StatValue>();
 
+    /// <summary>Character upgrade levels (CharacterProgress): key = stat name, value = level.</summary>
+    public List<StatValue> characterStats = new List<StatValue>();
+
     /// <summary>The tutorial mixer was picked up (MixerPickup). Added in version 8.</summary>
     public bool mixerPicked;
 
@@ -62,6 +65,10 @@ public class SaveData
         public int taskIndex;
         public bool taskComplete;
         public long taskBaseline;
+
+        /// <summary>Per task of the current group: claimed, and the stat total when the level started.</summary>
+        public List<bool> claimed = new List<bool>();
+        public List<long> baselines = new List<long>();
     }
 
     [Serializable]

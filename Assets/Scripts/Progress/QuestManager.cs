@@ -5,15 +5,15 @@ using UnityEngine;
 /// <summary>
 /// Runs the quests and the player level.
 ///
-/// - The player level = number of finished quest groups (tutorial group = level 0).
-/// - The tasks of the current group open one after another; only one is active.
-/// - A finished task waits to be claimed (the quest button, later step).
-///   Groups with "Auto Claim" (tutorial) claim by themselves.
-/// - Claiming gives one star (level bar +1), the money reward and opens the next task.
-/// - When every task of the group is claimed, the level goes up, the level limits
-///   of the group are applied and QuestGates of the group open.
+/// - Player level = number of finished quest groups (tutorial group = level 0).
+/// - Normal groups: every task of the level is open at once and counts from the moment
+///   the level starts ("spend 3000" counts money spent since the level began).
+///   A finished task waits until the player claims it (quest button or quest list).
+/// - Auto Claim groups (tutorial): tasks open one after another and claim by themselves.
+/// - Claiming gives one star (level bar +1) and the money reward.
+/// - When every task is claimed the level goes up, the level limits of the group
+///   are applied and QuestGates of the group open.
 ///
-/// Counting goals ("sell 10") count from the moment the task opens.
 /// Level limits are worked out again from the finished groups on every load,
 /// so the Unlocked Level Limit values set in the Inspector are replaced.
 ///
@@ -40,43 +40,43 @@ public class QuestManager : MonoBehaviour, ISaveable
     /// <summary>Player level = number of finished groups.</summary>
     public int Level { get; private set; }
 
-    /// <summary>Index of the active task inside the current group (= tasks claimed in this group).</summary>
-    public int TaskIndex { get; private set; }
-
-    /// <summary>The active task is finished and waits to be claimed.</summary>
-    public bool IsTaskComplete { get; private set; }
-
     public QuestGroup CurrentGroup => database != null ? database.GetGroup(Level) : null;
-
-    public QuestTask CurrentTask
-    {
-        get
-        {
-            QuestGroup group = CurrentGroup;
-            return group != null && TaskIndex >= 0 && TaskIndex < group.TaskCount ? group.tasks[TaskIndex] : null;
-        }
-    }
 
     /// <summary>True when every group of the region is finished.</summary>
     public bool AllGroupsDone => database != null && Level >= database.GroupCount;
 
+    /// <summary>Tasks of the current group.</summary>
+    public int TaskCount => CurrentGroup != null ? CurrentGroup.TaskCount : 0;
+
     /// <summary>Stars collected for the current level (level bar left number).</summary>
-    public int StarsInLevel => TaskIndex;
+    public int StarsInLevel
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < TaskCount; i++)
+                if (IsClaimed(i)) count++;
+            return count;
+        }
+    }
 
     /// <summary>Stars needed for the next level (level bar right number).</summary>
-    public int StarsRequired => CurrentGroup != null ? CurrentGroup.TaskCount : 0;
+    public int StarsRequired => TaskCount;
 
-    /// <summary>Progress of the active task (clamped to its target).</summary>
-    public long CurrentProgress { get; private set; }
+    // ---- The "shown" task: the one the quest button and the tutorial bar show.
 
-    public int CurrentTarget => CurrentTask != null ? Mathf.Max(1, CurrentTask.target) : 0;
+    /// <summary>Index of the task to show: a finished one first, else the one closest to done. -1 if none.</summary>
+    public int ShownTaskIndex { get; private set; } = -1;
 
-    public float CurrentProgress01 => CurrentTarget > 0 ? Mathf.Clamp01((float)CurrentProgress / CurrentTarget) : 0f;
+    public QuestTask CurrentTask => GetTask(ShownTaskIndex);
+    public long CurrentProgress => ShownTaskIndex >= 0 ? GetProgress(ShownTaskIndex) : 0;
+    public int CurrentTarget => ShownTaskIndex >= 0 ? GetTarget(ShownTaskIndex) : 0;
+    public bool IsTaskComplete => ShownTaskIndex >= 0 && IsComplete(ShownTaskIndex);
 
-    /// <summary>Anything about the quests changed (progress, task, level). For the UI.</summary>
+    /// <summary>Anything about the quests changed (progress, claims, level). For the UI.</summary>
     public event Action Changed;
 
-    /// <summary>The active task is finished (before it is claimed).</summary>
+    /// <summary>A task was just finished (before it is claimed).</summary>
     public event Action<QuestTask> TaskCompleted;
 
     /// <summary>A task was claimed: one star.</summary>
@@ -85,9 +85,15 @@ public class QuestManager : MonoBehaviour, ISaveable
     /// <summary>A group was finished: the group and the new level.</summary>
     public event Action<QuestGroup, int> GroupCompleted;
 
-    private long taskBaseline;
+    // Per task of the current group.
+    private readonly List<bool> claimed = new List<bool>();
+    private readonly List<long> baselines = new List<long>();
+    private readonly List<long> progress = new List<long>();
+    private readonly List<bool> completeNotified = new List<bool>();
+    private readonly List<bool> forcedComplete = new List<bool>();
+
     private bool isReady;
-    private bool startTaskAfterLoad;
+    private bool needsFreshBaselines;
 
     private readonly List<StandUpgrade> stands = new List<StandUpgrade>();
     private readonly List<TipBox> tipBoxes = new List<TipBox>();
@@ -155,32 +161,67 @@ public class QuestManager : MonoBehaviour, ISaveable
         ApplyLevelLimits();
         isReady = true;
 
-        // A save from before the quests: the first task counts from the loaded totals.
-        if (startTaskAfterLoad)
+        // A save from before this system: count from the loaded totals.
+        if (needsFreshBaselines)
         {
-            startTaskAfterLoad = false;
-            StartTask();
+            needsFreshBaselines = false;
+            TakeBaselines(false);
             SaveManager.MarkDirty();
         }
 
-        // A group without tasks may already be finished.
         SkipEmptyGroups();
-
-        // An auto claim task saved as finished is claimed now.
-        if (IsTaskComplete && CurrentGroup != null && CurrentGroup.autoClaim)
-            ClaimCurrentTask();
-
-        RefreshProgress(true);
+        Refresh(true, true);
         LogState("Loaded");
     }
 
     private void Update()
     {
         if (isReady)
-            RefreshProgress(false);
+            Refresh(false, false);
     }
 
     // ---------------------------------------------------------------- Reading
+
+    public QuestTask GetTask(int index)
+    {
+        QuestGroup group = CurrentGroup;
+        return group != null && index >= 0 && index < group.TaskCount ? group.tasks[index] : null;
+    }
+
+    public bool IsClaimed(int index) => index >= 0 && index < claimed.Count && claimed[index];
+
+    /// <summary>True for tutorial tasks that open later (one after another).</summary>
+    public bool IsLocked(int index)
+    {
+        QuestGroup group = CurrentGroup;
+
+        if (group == null || !group.autoClaim)
+            return false;
+
+        return index > FirstUnclaimed();
+    }
+
+    public long GetProgress(int index) => index >= 0 && index < progress.Count ? progress[index] : 0;
+
+    public int GetTarget(int index)
+    {
+        QuestTask task = GetTask(index);
+        return task != null ? Mathf.Max(1, task.target) : 0;
+    }
+
+    public float GetProgress01(int index)
+    {
+        int target = GetTarget(index);
+        return target > 0 ? Mathf.Clamp01((float)GetProgress(index) / target) : 0f;
+    }
+
+    public bool IsComplete(int index)
+    {
+        if (index < 0 || index >= progress.Count)
+            return false;
+
+        return forcedComplete[index] || progress[index] >= GetTarget(index);
+    }
 
     /// <summary>True when the group is finished (its rewards and gates are open).</summary>
     public bool IsGroupCompleted(QuestGroup group)
@@ -192,65 +233,73 @@ public class QuestManager : MonoBehaviour, ISaveable
         return index >= 0 && index < Level;
     }
 
-    /// <summary>Progress of any task, e.g. for the quest list (counting goals only count for the active task).</summary>
+    /// <summary>Progress of a task by reference (for older callers).</summary>
     public long GetProgress(QuestTask task)
     {
-        if (task == null)
-            return 0;
-
-        if (task == CurrentTask)
-            return CurrentProgress;
-
-        return task.IsCounting ? 0 : Math.Min(ReadValue(task), Mathf.Max(1, task.target));
+        QuestGroup group = CurrentGroup;
+        int index = group != null && group.tasks != null ? group.tasks.IndexOf(task) : -1;
+        return GetProgress(index);
     }
 
     // ---------------------------------------------------------------- Claiming
 
-    /// <summary>
-    /// Claims the finished active task: one star, money reward, next task.
-    /// Returns false if there is nothing to claim.
-    /// </summary>
+    /// <summary>Claims the shown task if it is finished. Returns false if there is nothing to claim.</summary>
     public bool ClaimCurrentTask()
     {
-        QuestTask task = CurrentTask;
+        return ClaimTask(ShownTaskIndex);
+    }
 
-        if (!isReady || task == null || !IsTaskComplete)
+    /// <summary>
+    /// Claims a finished task: one star, money reward.
+    /// Returns false if the task is not finished, already claimed or locked.
+    /// </summary>
+    public bool ClaimTask(int index)
+    {
+        QuestTask task = GetTask(index);
+
+        if (!isReady || task == null || IsClaimed(index) || IsLocked(index) || !IsComplete(index))
             return false;
+
+        claimed[index] = true;
 
         if (task.rewardMoney > 0 && moneyItem != null && PlayerInventory.Instance != null)
             PlayerInventory.Instance.TryAdd(moneyItem, task.rewardMoney);
-
-        TaskIndex++;
-        IsTaskComplete = false;
 
         Log($"Claimed: '{task.description}' ({StarsInLevel}/{StarsRequired})");
         TaskClaimed?.Invoke(task);
 
         QuestGroup group = CurrentGroup;
 
-        if (group != null && TaskIndex >= group.TaskCount)
+        if (StarsInLevel >= group.TaskCount)
+        {
             CompleteGroup(group);
-        else
-            StartTask();
+        }
+        else if (group.autoClaim)
+        {
+            // Tutorial: the next task counts from now.
+            int next = FirstUnclaimed();
+            if (next >= 0)
+            {
+                baselines[next] = ReadBaseline(next);
+                Log($"New task: '{GetTask(next).description}'");
+            }
+        }
 
         SaveManager.MarkDirty();
-        RefreshProgress(true);
+        Refresh(true, false);
         return true;
     }
 
     private void CompleteGroup(QuestGroup group)
     {
         Level++;
-        TaskIndex = 0;
-        IsTaskComplete = false;
-
         Log($"Group finished: {group.displayName}. Level {Level}");
 
         ApplyLevelLimits();
+        StartGroup();
         GroupCompleted?.Invoke(group, Level);
 
         SkipEmptyGroups();
-        StartTask();
     }
 
     private void SkipEmptyGroups()
@@ -260,72 +309,176 @@ public class QuestManager : MonoBehaviour, ISaveable
         while (group != null && group.TaskCount == 0)
         {
             Debug.LogWarning($"[Quest] Group '{group.displayName}' has no tasks. It is finished at once.", group);
-            CompleteGroupWithoutTasks(group);
+            Level++;
+            ApplyLevelLimits();
+            StartGroup();
+            GroupCompleted?.Invoke(group, Level);
+            SaveManager.MarkDirty();
             group = CurrentGroup;
         }
     }
 
-    private void CompleteGroupWithoutTasks(QuestGroup group)
+    /// <summary>Opens the tasks of the current group: everything counts from now.</summary>
+    private void StartGroup()
     {
-        Level++;
-        TaskIndex = 0;
-        IsTaskComplete = false;
-        ApplyLevelLimits();
-        GroupCompleted?.Invoke(group, Level);
-        SaveManager.MarkDirty();
+        ResizeLists();
+
+        for (int i = 0; i < claimed.Count; i++)
+        {
+            claimed[i] = false;
+            completeNotified[i] = false;
+            forcedComplete[i] = false;
+            progress[i] = 0;
+        }
+
+        TakeBaselines(true);
+
+        QuestGroup group = CurrentGroup;
+        if (group != null)
+            Log($"Level {Level} started: {group.TaskCount} tasks.");
     }
 
-    /// <summary>Opens the active task: counting goals start from the current totals.</summary>
-    private void StartTask()
+    /// <summary>Counting tasks start from the current totals.</summary>
+    private void TakeBaselines(bool all)
     {
-        IsTaskComplete = false;
-        QuestTask task = CurrentTask;
-        taskBaseline = task != null && task.IsCounting ? ReadValue(task) : 0;
+        for (int i = 0; i < baselines.Count; i++)
+        {
+            if (all || !IsClaimed(i))
+                baselines[i] = ReadBaseline(i);
+        }
+    }
 
-        if (task != null)
-            Log($"New task: '{task.description}'");
+    private long ReadBaseline(int index)
+    {
+        QuestTask task = GetTask(index);
+        return task != null && task.IsCounting ? ReadValue(task) : 0;
+    }
+
+    private void ResizeLists()
+    {
+        int count = TaskCount;
+        Resize(claimed, count, false);
+        Resize(baselines, count, 0L);
+        Resize(progress, count, 0L);
+        Resize(completeNotified, count, false);
+        Resize(forcedComplete, count, false);
+    }
+
+    private static void Resize<T>(List<T> list, int count, T fill)
+    {
+        while (list.Count > count) list.RemoveAt(list.Count - 1);
+        while (list.Count < count) list.Add(fill);
+    }
+
+    private int FirstUnclaimed()
+    {
+        for (int i = 0; i < TaskCount; i++)
+            if (!IsClaimed(i)) return i;
+        return -1;
     }
 
     // ---------------------------------------------------------------- Progress
 
-    private void RefreshProgress(bool forceEvent)
+    /// <summary>Reads every task's progress, reports new finished tasks, auto claims tutorial tasks.</summary>
+    private void Refresh(bool forceEvent, bool loading)
     {
-        QuestTask task = CurrentTask;
-        long progress = 0;
+        QuestGroup group = CurrentGroup;
+        ResizeLists();
 
-        if (task != null)
+        bool changed = forceEvent;
+
+        for (int i = 0; i < TaskCount; i++)
         {
-            long value = ReadValue(task);
-            progress = task.IsCounting ? value - taskBaseline : value;
-            progress = Math.Max(0, Math.Min(progress, Mathf.Max(1, task.target)));
-        }
+            long value = 0;
 
-        bool changed = progress != CurrentProgress;
-        CurrentProgress = progress;
-
-        if (task != null && !IsTaskComplete && progress >= Mathf.Max(1, task.target))
-        {
-            IsTaskComplete = true;
-            changed = true;
-            SaveManager.MarkDirty();
-
-            Log($"Task done: '{task.description}'");
-            TaskCompleted?.Invoke(task);
-
-            if (CurrentGroup != null && CurrentGroup.autoClaim)
+            if (IsClaimed(i))
             {
-                ClaimCurrentTask();
-                return;
+                value = GetTarget(i);
+            }
+            else if (!IsLocked(i))
+            {
+                QuestTask task = GetTask(i);
+                long raw = ReadValue(task);
+                value = task.IsCounting ? raw - baselines[i] : raw;
+                value = Math.Max(0, Math.Min(value, GetTarget(i)));
+            }
+
+            if (value != progress[i])
+            {
+                progress[i] = value;
+                changed = true;
+            }
+
+            bool done = !IsClaimed(i) && !IsLocked(i) && IsComplete(i);
+
+            if (done && !completeNotified[i])
+            {
+                completeNotified[i] = true;
+                changed = true;
+
+                if (!loading)
+                {
+                    Log($"Task done: '{GetTask(i).description}'");
+                    TaskCompleted?.Invoke(GetTask(i));
+                }
             }
         }
 
-        if (changed || forceEvent)
+        int shown = PickShownTask();
+        if (shown != ShownTaskIndex)
+        {
+            ShownTaskIndex = shown;
+            changed = true;
+        }
+
+        // Tutorial: a finished task is claimed by itself.
+        if (group != null && group.autoClaim && ShownTaskIndex >= 0 && IsComplete(ShownTaskIndex))
+        {
+            ClaimTask(ShownTaskIndex);
+            return;
+        }
+
+        if (changed)
             Changed?.Invoke();
+    }
+
+    private int PickShownTask()
+    {
+        QuestGroup group = CurrentGroup;
+
+        if (group == null)
+            return -1;
+
+        if (group.autoClaim)
+            return FirstUnclaimed();
+
+        int best = -1;
+        float bestValue = -1f;
+
+        for (int i = 0; i < TaskCount; i++)
+        {
+            if (IsClaimed(i))
+                continue;
+
+            // Finished tasks come first, then the one closest to done.
+            float value = IsComplete(i) ? 2f : GetProgress01(i);
+
+            if (value > bestValue)
+            {
+                best = i;
+                bestValue = value;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>The raw value a task is measured with (a stat total, a level, 0/1 for zones).</summary>
     private long ReadValue(QuestTask task)
     {
+        if (task == null)
+            return 0;
+
         switch (task.goal)
         {
             case QuestGoal.Sell: return Stat(StatKeys.Sold, task.item);
@@ -439,13 +592,17 @@ public class QuestManager : MonoBehaviour, ISaveable
     public void OnNewGame()
     {
         Level = 0;
-        TaskIndex = 0;
-        IsTaskComplete = false;
-        CurrentProgress = 0;
+        ShownTaskIndex = -1;
+        needsFreshBaselines = false;
 
-        // Totals are 0 in a new game, so the baseline is 0 too.
-        taskBaseline = 0;
-        startTaskAfterLoad = false;
+        claimed.Clear();
+        baselines.Clear();
+        progress.Clear();
+        completeNotified.Clear();
+        forcedComplete.Clear();
+
+        // Totals are 0 in a new game, so every baseline is 0 too.
+        ResizeLists();
     }
 
     public void WriteTo(SaveData data)
@@ -455,9 +612,8 @@ public class QuestManager : MonoBehaviour, ISaveable
             hasData = true,
             level = Level,
             groupId = CurrentGroup != null ? CurrentGroup.id : string.Empty,
-            taskIndex = TaskIndex,
-            taskComplete = IsTaskComplete,
-            taskBaseline = taskBaseline
+            claimed = new List<bool>(claimed),
+            baselines = new List<long>(baselines)
         };
     }
 
@@ -469,18 +625,34 @@ public class QuestManager : MonoBehaviour, ISaveable
 
         if (state == null || !state.hasData || database == null)
         {
-            // Save from before the quests: the quests start when everything is loaded.
-            startTaskAfterLoad = true;
+            // Save from before the quests: the tasks count from the loaded totals.
+            needsFreshBaselines = true;
             return;
         }
 
         int groupIndex = database.IndexOfId(state.groupId);
         Level = groupIndex >= 0 ? groupIndex : Mathf.Clamp(state.level, 0, database.GroupCount);
+        ResizeLists();
 
-        QuestGroup group = CurrentGroup;
-        TaskIndex = group != null ? Mathf.Clamp(state.taskIndex, 0, Mathf.Max(0, group.TaskCount - 1)) : 0;
-        IsTaskComplete = state.taskComplete;
-        taskBaseline = Math.Max(0, state.taskBaseline);
+        bool hasLists = state.claimed != null && state.claimed.Count == TaskCount &&
+                        state.baselines != null && state.baselines.Count == TaskCount;
+
+        if (hasLists)
+        {
+            for (int i = 0; i < TaskCount; i++)
+            {
+                claimed[i] = state.claimed[i];
+                baselines[i] = Math.Max(0, state.baselines[i]);
+            }
+        }
+        else
+        {
+            // Save from the one-task-at-a-time version: earlier tasks were claimed.
+            for (int i = 0; i < TaskCount; i++)
+                claimed[i] = i < state.taskIndex;
+
+            needsFreshBaselines = true;
+        }
     }
 
     // ---------------------------------------------------------------- Logs and tests
@@ -497,7 +669,7 @@ public class QuestManager : MonoBehaviour, ISaveable
     {
         QuestTask task = CurrentTask;
         Log(task != null
-            ? $"{prefix}. Level {Level}, stars {StarsInLevel}/{StarsRequired}, task '{task.description}' {CurrentProgress}/{CurrentTarget}{(IsTaskComplete ? " (done, waiting to be claimed)" : "")}"
+            ? $"{prefix}. Level {Level}, stars {StarsInLevel}/{StarsRequired}, shown task '{task.description}' {CurrentProgress}/{CurrentTarget}"
             : $"{prefix}. Level {Level}, all quest groups finished.");
     }
 
@@ -505,50 +677,38 @@ public class QuestManager : MonoBehaviour, ISaveable
     [ContextMenu("Test / Print Quest State")]
     private void TestPrintState()
     {
-        if (Application.isPlaying)
-            LogState("State");
-    }
-
-    [ContextMenu("Test / Claim Task")]
-    private void TestClaim()
-    {
         if (!Application.isPlaying)
             return;
 
-        if (!ClaimCurrentTask())
-            Debug.LogWarning("[Quest] Nothing to claim: the active task is not finished.", this);
+        LogState("State");
+
+        for (int i = 0; i < TaskCount; i++)
+            Log($"  [{i}] '{GetTask(i).description}' {GetProgress(i)}/{GetTarget(i)}{(IsClaimed(i) ? " claimed" : IsComplete(i) ? " done" : "")}");
     }
 
-    [ContextMenu("Test / Finish Task (Claim With Button)")]
+    [ContextMenu("Test / Finish Shown Task (Claim With Button)")]
     private void TestFinishOnly()
     {
-        if (!Application.isPlaying || !isReady || CurrentTask == null || IsTaskComplete)
+        if (!Application.isPlaying || !isReady || ShownTaskIndex < 0)
             return;
 
-        // Same as reaching the goal: the quest button turns green and waits for a tap.
-        IsTaskComplete = true;
-        SaveManager.MarkDirty();
-        TaskCompleted?.Invoke(CurrentTask);
-
-        if (CurrentGroup != null && CurrentGroup.autoClaim)
-            ClaimCurrentTask();
-        else
-            Changed?.Invoke();
+        // Same as reaching the goal: the task turns green and waits for a tap.
+        forcedComplete[ShownTaskIndex] = true;
+        Refresh(true, false);
     }
 
-    [ContextMenu("Test / Finish And Claim Task")]
+    [ContextMenu("Test / Finish And Claim Shown Task")]
     private void TestFinishAndClaim()
     {
-        if (!Application.isPlaying || CurrentTask == null)
+        if (!Application.isPlaying || !isReady || ShownTaskIndex < 0)
             return;
 
-        if (!IsTaskComplete)
-        {
-            IsTaskComplete = true;
-            TaskCompleted?.Invoke(CurrentTask);
-        }
+        int index = ShownTaskIndex;
+        forcedComplete[index] = true;
+        Refresh(false, false);
 
-        ClaimCurrentTask();
+        if (!IsClaimed(index))
+            ClaimTask(index);
     }
 
     [ContextMenu("Test / Finish Current Group")]
@@ -559,8 +719,7 @@ public class QuestManager : MonoBehaviour, ISaveable
 
         int startLevel = Level;
 
-        // Claims every task of the current group, one after another (with a safety limit).
-        for (int i = 0; i < 100 && Level == startLevel && CurrentTask != null; i++)
+        for (int i = 0; i < 100 && Level == startLevel && ShownTaskIndex >= 0; i++)
             TestFinishAndClaim();
     }
 #endif

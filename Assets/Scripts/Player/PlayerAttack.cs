@@ -66,7 +66,17 @@ public class PlayerAttack : MonoBehaviour
 
     public IReadOnlyList<Enemy> Targets => targets;
     public bool HasTargets => targets.Count > 0;
-    public float AttackInterval => 1f / Mathf.Max(0.01f, attackRate);
+    public float AttackInterval => 1f / Mathf.Max(0.01f, attackRate * AttackRateMultiplier);
+
+    /// <summary>Permanent damage bonus from character upgrades (1 = none, 1.2 = +20%).</summary>
+    public float DamageMultiplier { get; set; } = 1f;
+
+    /// <summary>Permanent attack speed bonus from character upgrades (1 = none, 1.1 = +10%).</summary>
+    public float AttackRateMultiplier { get; set; } = 1f;
+
+    // Damage is whole numbers: the part after the point is kept for the next hits,
+    // so a +20% bonus on 1 damage gives an extra point every 5th hit.
+    private float damageCarry;
 
     /// <summary>Direction the mixer points to (length 1).</summary>
     public Vector2 AimDirection { get; private set; } = Vector2.down;
@@ -278,8 +288,15 @@ public class PlayerAttack : MonoBehaviour
         if (hitBuffer.Count == 0)
             return;
 
-        foreach (Enemy enemy in hitBuffer)
-            enemy.TakeDamage(damagePerHit, transform.position);
+        damageCarry += damagePerHit * Mathf.Max(0f, DamageMultiplier);
+        int damage = Mathf.FloorToInt(damageCarry);
+        damageCarry -= damage;
+
+        if (damage > 0)
+        {
+            foreach (Enemy enemy in hitBuffer)
+                enemy.TakeDamage(damage, transform.position);
+        }
 
         attackTimer = AttackInterval;
     }

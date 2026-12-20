@@ -4,11 +4,11 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The quest list window: region name, tasks done in the region and the tasks of the current group.
-/// - Claimed tasks are marked done, the active task shows its progress and a hint button,
-///   later tasks are faded and locked.
-/// - Tapping anywhere outside the window closes it.
+/// The quest list window: region name, tasks done in the region and every task of the current level.
+/// - Tasks closest to done are at the top, claimed tasks are crossed out at the bottom.
+/// - Finished tasks are claimed with their green button (a star flies to the level bar).
 /// - The hint button closes the list and moves the camera to where the task happens.
+/// - Tapping anywhere outside the window closes it.
 ///
 /// Put this on the QuestList object (stays active). The Panel child is shown and hidden.
 /// </summary>
@@ -38,7 +38,9 @@ public class QuestListUI : MonoBehaviour
     public bool IsOpen => panel != null && panel.activeSelf;
 
     private QuestManager quests;
+    private QuestButtonUI questButton;
     private readonly List<QuestEntryUI> entries = new List<QuestEntryUI>();
+    private readonly List<int> order = new List<int>();
 
     private void Awake()
     {
@@ -60,6 +62,12 @@ public class QuestListUI : MonoBehaviour
 
         if (quests != null)
             quests.Changed -= OnQuestsChanged;
+    }
+
+    /// <summary>The quest button registers itself, so claims from the list fly a star too.</summary>
+    public void SetQuestButton(QuestButtonUI button)
+    {
+        questButton = button;
     }
 
     private void OnGameLoaded()
@@ -109,37 +117,70 @@ public class QuestListUI : MonoBehaviour
         if (totalText != null)
             totalText.text = GetRegionCount();
 
-        QuestGroup group = quests.CurrentGroup;
-        int count = group != null ? group.TaskCount : 0;
+        BuildOrder();
 
-        while (entries.Count < count)
+        while (entries.Count < order.Count)
             entries.Add(Instantiate(entryPrefab, content));
 
         for (int i = 0; i < entries.Count; i++)
         {
-            bool used = i < count;
+            bool used = i < order.Count;
             entries[i].gameObject.SetActive(used);
 
             if (!used)
                 continue;
 
-            QuestTask task = group.tasks[i];
+            int taskIndex = order[i];
+            QuestTask task = quests.GetTask(taskIndex);
+            QuestEntryUI entry = entries[i];
+            bool isClaimed = quests.IsClaimed(taskIndex);
+            bool isComplete = quests.IsComplete(taskIndex);
 
-            QuestEntryUI.EntryState state =
-                i < quests.TaskIndex ? QuestEntryUI.EntryState.Done :
-                i == quests.TaskIndex ? QuestEntryUI.EntryState.Active :
-                QuestEntryUI.EntryState.Locked;
-
-            bool isActive = state == QuestEntryUI.EntryState.Active;
-
-            entries[i].Show(
+            entry.transform.SetSiblingIndex(i);
+            entry.Show(
                 task,
-                state,
-                isActive && quests.IsTaskComplete,
-                isActive ? quests.CurrentProgress : 0,
-                Mathf.Max(1, task.target),
-                isActive ? (System.Action)(() => ShowHint(task)) : null);
+                isClaimed,
+                isComplete,
+                quests.GetProgress(taskIndex),
+                quests.GetTarget(taskIndex),
+                () => Claim(taskIndex, entry),
+                isClaimed || isComplete ? (System.Action)null : () => ShowHint(task));
         }
+    }
+
+    /// <summary>Unclaimed tasks by progress (finished first), claimed tasks at the bottom.</summary>
+    private void BuildOrder()
+    {
+        order.Clear();
+
+        for (int i = 0; i < quests.TaskCount; i++)
+        {
+            if (!quests.IsLocked(i))
+                order.Add(i);
+        }
+
+        order.Sort((a, b) =>
+        {
+            int claimedA = quests.IsClaimed(a) ? 1 : 0;
+            int claimedB = quests.IsClaimed(b) ? 1 : 0;
+
+            if (claimedA != claimedB)
+                return claimedA - claimedB;
+
+            float valueA = quests.IsComplete(a) ? 2f : quests.GetProgress01(a);
+            float valueB = quests.IsComplete(b) ? 2f : quests.GetProgress01(b);
+
+            int byValue = valueB.CompareTo(valueA);
+            return byValue != 0 ? byValue : a.CompareTo(b);
+        });
+    }
+
+    private void Claim(int taskIndex, QuestEntryUI entry)
+    {
+        if (questButton != null)
+            questButton.ClaimWithStar(taskIndex, entry.ClaimButtonRect);
+        else
+            quests.ClaimTask(taskIndex);
     }
 
     /// <summary>"done/total" of every task in the region (the tutorial is not counted).</summary>
@@ -165,7 +206,7 @@ public class QuestListUI : MonoBehaviour
             if (i < quests.Level)
                 done += group.TaskCount;
             else if (i == quests.Level)
-                done += quests.TaskIndex;
+                done += quests.StarsInLevel;
         }
 
         return $"{done}/{total}";

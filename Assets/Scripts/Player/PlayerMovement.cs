@@ -42,6 +42,15 @@ public class PlayerMovement : MonoBehaviour
         set => speedMultiplier = Mathf.Max(0f, value);
     }
 
+    /// <summary>Permanent speed bonus from character upgrades (1 = none). Multiplies on top of SpeedMultiplier.</summary>
+    public float BonusSpeedMultiplier
+    {
+        get => bonusSpeedMultiplier;
+        set => bonusSpeedMultiplier = Mathf.Max(0f, value);
+    }
+
+    private float bonusSpeedMultiplier = 1f;
+
     /// <summary>Raw input this frame, length 0 to 1.</summary>
     public Vector2 MoveInput { get; private set; }
 
@@ -87,7 +96,7 @@ public class PlayerMovement : MonoBehaviour
         if (ControlLocked)
             return;
 
-        float speed = moveSpeed * speedMultiplier;
+        float speed = moveSpeed * speedMultiplier * bonusSpeedMultiplier;
 
         // Apply physics at the fixed physics rate.
         Vector2 targetVelocity = analogSpeed

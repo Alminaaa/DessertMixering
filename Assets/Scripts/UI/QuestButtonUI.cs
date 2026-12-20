@@ -1,13 +1,15 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The quest button at the bottom of the screen. It shows the active task and its progress.
-/// - Grey: the task is not finished. Tapping opens the quest list.
-/// - Green: the task is finished. Tapping sends a star to the level bar; when it arrives
-///   the task is claimed (bar +1) and the next task appears.
+/// The quest button at the bottom of the screen. It shows the task closest to done
+/// (a finished one first) and its progress.
+/// - Grey: nothing to claim. Tapping opens the quest list.
+/// - Green: the shown task is finished. Tapping sends a star to the level bar;
+///   when it arrives the task is claimed (bar +1).
 /// Hidden during the tutorial and after the last group.
 ///
 /// Put this on the QuestButton object under Canvas > SafeAreaPanel.
@@ -40,7 +42,7 @@ public class QuestButtonUI : MonoBehaviour
     [SerializeField] private AudioClip starArriveSFX;
 
     private QuestManager quests;
-    private bool claiming;
+    private readonly HashSet<QuestTask> pendingClaims = new HashSet<QuestTask>();
 
     private void Awake()
     {
@@ -52,7 +54,16 @@ public class QuestButtonUI : MonoBehaviour
         else
             Debug.LogError($"[QuestButtonUI] {name}: Button is not set.", this);
 
+        if (questList != null)
+            questList.SetQuestButton(this);
+
         SaveManager.Loaded += OnGameLoaded;
+    }
+
+    private void OnDisable()
+    {
+        // Running stars stop with the object: forget them so their tasks can be claimed again.
+        pendingClaims.Clear();
     }
 
     private void OnDestroy()
@@ -90,7 +101,7 @@ public class QuestButtonUI : MonoBehaviour
         if (gameObject.activeSelf != visible)
             gameObject.SetActive(visible);
 
-        if (!visible || claiming)
+        if (!visible)
             return;
 
         if (descriptionText != null)
@@ -113,36 +124,60 @@ public class QuestButtonUI : MonoBehaviour
 
     private void OnClick()
     {
-        if (quests == null || claiming)
+        if (quests == null)
             return;
 
         if (quests.IsTaskComplete)
-            StartCoroutine(ClaimRoutine());
+            ClaimWithStar(quests.ShownTaskIndex, (RectTransform)transform);
         else if (questList != null)
             questList.Open();
     }
 
-    private IEnumerator ClaimRoutine()
+    /// <summary>Sends a star from "from" to the level bar, then claims the task. Used by the list too.</summary>
+    public void ClaimWithStar(int taskIndex, RectTransform from)
     {
-        claiming = true;
-        button.interactable = false;
+        if (quests == null || !quests.IsComplete(taskIndex) || quests.IsClaimed(taskIndex))
+            return;
+
+        QuestTask task = quests.GetTask(taskIndex);
+
+        // A second tap while its star is still flying does nothing.
+        if (!pendingClaims.Add(task))
+            return;
+
+        if (!isActiveAndEnabled)
+        {
+            pendingClaims.Remove(task);
+            quests.ClaimTask(taskIndex);
+            return;
+        }
+
+        StartCoroutine(ClaimRoutine(taskIndex, from != null ? from : (RectTransform)transform));
+    }
+
+    private IEnumerator ClaimRoutine(int taskIndex, RectTransform from)
+    {
+        // The level could change while a star flies: remember which task it was.
+        QuestTask task = quests.GetTask(taskIndex);
+        int level = quests.Level;
+
         SoundPlayer.Play(claimSFX);
 
         RectTransform target = levelBar != null ? levelBar.Star : null;
 
         if (target != null)
-            yield return FlyStar(target);
+            yield return FlyStar(from.position, target);
 
         SoundPlayer.Play(starArriveSFX);
+        pendingClaims.Remove(task);
 
-        claiming = false;
-        button.interactable = true;
+        if (quests.Level == level && quests.GetTask(taskIndex) == task)
+            quests.ClaimTask(taskIndex);
 
-        quests.ClaimCurrentTask();
         Refresh();
     }
 
-    private IEnumerator FlyStar(RectTransform target)
+    private IEnumerator FlyStar(Vector3 from, RectTransform target)
     {
         Canvas canvas = GetComponentInParent<Canvas>();
 
@@ -171,7 +206,6 @@ public class QuestButtonUI : MonoBehaviour
         }
 
         float scale = canvas.transform.lossyScale.y;
-        Vector3 from = transform.position;
 
         for (float t = 0f; t < starFlyDuration; t += Time.unscaledDeltaTime)
         {

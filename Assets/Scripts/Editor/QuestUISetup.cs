@@ -23,6 +23,22 @@ public static class QuestUISetup
     private static readonly Color HintColor = new Color(0.25f, 0.55f, 0.95f, 1f);
     private static readonly Color DoneColor = new Color(0.22f, 0.68f, 0.3f, 1f);
 
+    [MenuItem("Tools/Quests/Rebuild Quest Entry Prefab")]
+    private static void RebuildEntryPrefab()
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(EntryPrefabPath) != null &&
+            !EditorUtility.DisplayDialog("Rebuild Quest Entry Prefab",
+                "QuestEntry.prefab will be built again with the new layout (progress bar + claim button). " +
+                "Changes you made inside the prefab will be lost. Continue?", "Rebuild", "Cancel"))
+        {
+            return;
+        }
+
+        // Saving to the same path keeps the prefab's id, so the quest list stays connected.
+        BuildEntryPrefab();
+        Debug.Log("[QuestUISetup] QuestEntry.prefab rebuilt.");
+    }
+
     [MenuItem("Tools/Quests/Create Quest UI")]
     private static void Create()
     {
@@ -174,10 +190,11 @@ public static class QuestUISetup
     private static QuestEntryUI GetOrCreateEntryPrefab()
     {
         QuestEntryUI existing = AssetDatabase.LoadAssetAtPath<QuestEntryUI>(EntryPrefabPath);
+        return existing != null ? existing : BuildEntryPrefab();
+    }
 
-        if (existing != null)
-            return existing;
-
+    private static QuestEntryUI BuildEntryPrefab()
+    {
         if (!AssetDatabase.IsValidFolder("Assets/Prefabs"))
             AssetDatabase.CreateFolder("Assets", "Prefabs");
 
@@ -187,59 +204,74 @@ public static class QuestUISetup
         GameObject rootObject = new GameObject("QuestEntry", typeof(RectTransform));
         rootObject.layer = 5;
         RectTransform root = (RectTransform)rootObject.transform;
-        root.sizeDelta = new Vector2(900f, 150f);
+        root.sizeDelta = new Vector2(900f, 170f);
 
         AddImage(root, EntryColor, true);
         CanvasGroup group = rootObject.AddComponent<CanvasGroup>();
         LayoutElement element = rootObject.AddComponent<LayoutElement>();
-        element.minHeight = 150f;
-        element.preferredHeight = 150f;
+        element.minHeight = 170f;
+        element.preferredHeight = 170f;
 
         Image icon = AddImage(Centered("Icon", root, new Vector2(0f, 0.5f), new Vector2(75f, 0f), new Vector2(100f, 100f)), Color.white, false);
 
-        RectTransform descriptionRect = Stretch("Description", root, new Vector2(140f, 0f), new Vector2(-210f, -10f));
-        descriptionRect.anchorMin = new Vector2(0f, 0.5f);
-        descriptionRect.offsetMin = new Vector2(140f, 0f);
-        descriptionRect.offsetMax = new Vector2(-210f, -10f);
-        TextMeshProUGUI description = AddText(descriptionRect, "Task", 34f, TextAlignmentOptions.BottomLeft, TextDark, true);
+        // Description (top) and reward (middle).
+        RectTransform descriptionRect = Stretch("Description", root, Vector2.zero, Vector2.zero);
+        descriptionRect.anchorMin = new Vector2(0f, 1f);
+        descriptionRect.offsetMin = new Vector2(140f, -62f);
+        descriptionRect.offsetMax = new Vector2(-200f, -12f);
+        TextMeshProUGUI description = AddText(descriptionRect, "Task", 34f, TextAlignmentOptions.MidlineLeft, TextDark, true);
 
         RectTransform rewardRect = Stretch("Reward", root, Vector2.zero, Vector2.zero);
-        rewardRect.anchorMax = new Vector2(1f, 0.5f);
-        rewardRect.offsetMin = new Vector2(140f, 10f);
-        rewardRect.offsetMax = new Vector2(-210f, -4f);
-        TextMeshProUGUI reward = AddText(rewardRect, "Reward: 1 star", 26f, TextAlignmentOptions.TopLeft, new Color(0.5f, 0.38f, 0.2f, 1f), false);
+        rewardRect.anchorMin = new Vector2(0f, 1f);
+        rewardRect.offsetMin = new Vector2(140f, -100f);
+        rewardRect.offsetMax = new Vector2(-200f, -64f);
+        TextMeshProUGUI reward = AddText(rewardRect, "+1 star", 24f, TextAlignmentOptions.MidlineLeft, new Color(0.5f, 0.38f, 0.2f, 1f), false);
 
-        RectTransform progressRect = Stretch("Progress", root, Vector2.zero, Vector2.zero);
-        progressRect.anchorMin = new Vector2(1f, 0.5f);
-        progressRect.offsetMin = new Vector2(-200f, 0f);
-        progressRect.offsetMax = new Vector2(-15f, -10f);
-        TextMeshProUGUI progress = AddText(progressRect, "0/0", 32f, TextAlignmentOptions.Center, TextDark, true);
+        // Progress bar (bottom) with the numbers on it.
+        RectTransform barRect = Stretch("ProgressBar", root, Vector2.zero, Vector2.zero);
+        barRect.anchorMax = new Vector2(1f, 0f);
+        barRect.offsetMin = new Vector2(140f, 20f);
+        barRect.offsetMax = new Vector2(-200f, 56f);
+        AddImage(barRect, new Color(0.85f, 0.8f, 0.72f, 1f), false);
+
+        RectTransform fillRect = Stretch("Fill", barRect, Vector2.zero, Vector2.zero);
+        AddImage(fillRect, new Color(1f, 0.79f, 0.24f, 1f), false);
+
+        TextMeshProUGUI progress = AddText(Stretch("ProgressText", barRect, Vector2.zero, Vector2.zero),
+            "0/0", 24f, TextAlignmentOptions.Center, TextDark, true);
+
+        // Claim button (right, bottom) and hint button (right, top).
+        RectTransform claimRect = Stretch("ClaimButton", root, Vector2.zero, Vector2.zero);
+        claimRect.anchorMin = new Vector2(1f, 0f);
+        claimRect.anchorMax = new Vector2(1f, 0f);
+        claimRect.offsetMin = new Vector2(-180f, 18f);
+        claimRect.offsetMax = new Vector2(-20f, 88f);
+        Image claimImage = AddImage(claimRect, new Color(0.6f, 0.6f, 0.6f, 1f), true);
+        Button claimButton = claimRect.gameObject.AddComponent<Button>();
+        claimButton.targetGraphic = claimImage;
+        TextMeshProUGUI claimText = AddText(Stretch("Label", claimRect, Vector2.zero, Vector2.zero),
+            "Claim", 28f, TextAlignmentOptions.Center, Color.white, true);
 
         RectTransform hintRect = Stretch("HintButton", root, Vector2.zero, Vector2.zero);
-        hintRect.anchorMin = new Vector2(1f, 0f);
-        hintRect.anchorMax = new Vector2(1f, 0.5f);
-        hintRect.offsetMin = new Vector2(-185f, 14f);
-        hintRect.offsetMax = new Vector2(-30f, -4f);
+        hintRect.anchorMin = new Vector2(1f, 1f);
+        hintRect.anchorMax = new Vector2(1f, 1f);
+        hintRect.offsetMin = new Vector2(-180f, -72f);
+        hintRect.offsetMax = new Vector2(-20f, -14f);
         Image hintImage = AddImage(hintRect, HintColor, true);
         Button hintButton = hintRect.gameObject.AddComponent<Button>();
         hintButton.targetGraphic = hintImage;
         AddText(Stretch("Label", hintRect, Vector2.zero, Vector2.zero), "Hint", 26f, TextAlignmentOptions.Center, Color.white, true);
-
-        RectTransform doneRect = Stretch("DoneMark", root, Vector2.zero, Vector2.zero);
-        doneRect.anchorMin = new Vector2(1f, 0f);
-        doneRect.anchorMax = new Vector2(1f, 0.5f);
-        doneRect.offsetMin = new Vector2(-185f, 14f);
-        doneRect.offsetMax = new Vector2(-30f, -4f);
-        AddImage(doneRect, DoneColor, false);
-        AddText(Stretch("Label", doneRect, Vector2.zero, Vector2.zero), "DONE", 26f, TextAlignmentOptions.Center, Color.white, true);
 
         QuestEntryUI ui = rootObject.AddComponent<QuestEntryUI>();
         Set(ui, "icon", icon);
         Set(ui, "descriptionText", description);
         Set(ui, "rewardText", reward);
         Set(ui, "progressText", progress);
+        Set(ui, "progressFill", fillRect);
+        Set(ui, "claimButton", claimButton);
+        Set(ui, "claimButtonImage", claimImage);
+        Set(ui, "claimButtonText", claimText);
         Set(ui, "hintButton", hintButton);
-        Set(ui, "doneMark", doneRect.gameObject);
         Set(ui, "canvasGroup", group);
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(rootObject, EntryPrefabPath);
