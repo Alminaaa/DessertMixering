@@ -100,7 +100,12 @@ public class CameraDirector : MonoBehaviour
             Request request = pending.Dequeue();
             lastMove = request.move;
 
-            yield return Slide(request.point, normalSize * (1f - request.zoom), request.move);
+            float size = normalSize * (1f - request.zoom);
+
+            // Never show anything outside the map, even near its edges.
+            Vector3 point = follow.ClampPosition(request.point, size);
+
+            yield return Slide(point, size, request.move);
             yield return new WaitForSeconds(request.hold);
         }
 
@@ -123,18 +128,22 @@ public class CameraDirector : MonoBehaviour
             float t = Mathf.Clamp01(elapsed / duration);
             t = t * t * (3f - 2f * t); // ease in and out
 
-            transform.position = Vector3.Lerp(from, to, t);
+            float size = cam != null ? Mathf.Lerp(fromSize, toSize, t) : 0f;
 
             if (cam != null)
-                cam.orthographicSize = Mathf.Lerp(fromSize, toSize, t);
+                cam.orthographicSize = size;
+
+            // Clamp every frame: while the zoom changes, a point between start and end
+            // could show a bit of the outside of the map.
+            transform.position = follow.ClampPosition(Vector3.Lerp(from, to, t), size);
 
             yield return null;
         }
 
-        transform.position = to;
-
         if (cam != null)
             cam.orthographicSize = toSize;
+
+        transform.position = follow.ClampPosition(to, toSize);
     }
 
     private void Finish()

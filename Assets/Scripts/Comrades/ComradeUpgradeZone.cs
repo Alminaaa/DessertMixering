@@ -93,7 +93,7 @@ public class ComradeUpgradeZone : MonoBehaviour
         SetText(titleLabel, upgradeType.ToString());
         SetText(levelLabel, $"Lv. {level}/{upgrade.GetUnlockedLevelLimit(upgradeType)}");
         string current = $"+{upgrade.GetBonus(upgradeType):0.##}";
-        SetText(valueLabel, maxed || locked ? current : $"{current} → +{upgrade.GetNextBonus(upgradeType):0.##}");
+        SetText(valueLabel, maxed || locked ? current : $"{current} > +{upgrade.GetNextBonus(upgradeType):0.##}");
     }
 
     private static void SetText(TMP_Text label, string value)

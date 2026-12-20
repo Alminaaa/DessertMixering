@@ -206,8 +206,8 @@ public class BusinessUpgradeUI : MonoBehaviour
             SetStation(tipBoxIcon, "TipBox", "Tip per Sale",
                 tip.TipLevel, tip.UnlockedTipLevelLimit);
 
-            SetText(timeText, "—");
-            SetText(speedCurrentText, "—");
+            SetText(timeText, "-");
+            SetText(speedCurrentText, "-");
 
             SetPriceRow("Tip Amount", tip.TipLevel, tip.CurrentTipAmount,
                 tip.NextTipAmount, tip.RemainingCost, tip.IsMaxed,
@@ -215,8 +215,8 @@ public class BusinessUpgradeUI : MonoBehaviour
         }
 
         SetText(speedTitleText, activeTipBox != null ? "Speed Upgrade" : "Baking Speed");
-        SetText(speedLevelText, "—");
-        SetText(speedNextText, "—");
+        SetText(speedLevelText, "-");
+        SetText(speedNextText, "-");
         SetText(speedCostText, "SOON");
         speedUpgradeButton.interactable = false;
     }
@@ -240,7 +240,7 @@ public class BusinessUpgradeUI : MonoBehaviour
         SetText(priceLevelText, $"Lv. {level}");
         SetText(priceText, current.ToString());
         SetText(priceCurrentText, current.ToString());
-        SetText(priceNextText, maxed ? "—" : next.ToString());
+        SetText(priceNextText, maxed ? "-" : next.ToString());
 
         string costLabel = maxed ? "MAX" : locked ? "LOCKED" :
             !valid ? "N/A" : cost.ToString();
