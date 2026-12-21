@@ -27,8 +27,11 @@ public class CustomerLine : MonoBehaviour
     [Tooltip("Where the first customer in line stands (in front of the counter).")]
     [SerializeField] private Transform queueFront;
 
-    [Tooltip("Distance from one queue spot to the next.")]
+    [Tooltip("Distance from one queue spot to the next (only for the straight line, when Waiting Area is off).")]
     [SerializeField] private Vector2 queueSpacing = new Vector2(0f, -0.8f);
+
+    [Tooltip("Customers waiting for their turn stand in a loose group instead of a straight line.")]
+    [SerializeField] private CrowdSpots waitingArea = new CrowdSpots();
 
     [Header("Spawning")]
     [Tooltip("A new customer comes every X seconds, random between min and max.")]
@@ -66,6 +69,7 @@ public class CustomerLine : MonoBehaviour
     private float buyTimer;
 
     private readonly List<Customer> queue = new List<Customer>();
+    private Customer frontCustomer;
     private readonly List<Vector3> routeBuffer = new List<Vector3>();
 
     private void Awake()
@@ -127,7 +131,8 @@ public class CustomerLine : MonoBehaviour
             if (point != null)
                 routeBuffer.Add(point.position);
         }
-        routeBuffer.Add(GetSlotPosition(queue.Count - 1));
+        Vector3 approach = routeBuffer.Count > 0 ? routeBuffer[routeBuffer.Count - 1] : entryPoint.position;
+        routeBuffer.Add(GetSpotFor(customer, queue.Count - 1, approach));
 
         customer.Begin(routeBuffer);
     }
@@ -205,6 +210,7 @@ public class CustomerLine : MonoBehaviour
         {
             // Go and pay: this counter's line no longer manages the customer.
             queue.Remove(front);
+            waitingArea.Release(front);
             desk.Enqueue(front);
             RefreshSlots();
         }
@@ -234,6 +240,7 @@ public class CustomerLine : MonoBehaviour
     private void SendAway(Customer customer, bool angry)
     {
         queue.Remove(customer);
+        waitingArea.Release(customer);
         customer.Leave(BuildExitRoute(), angry);
         RefreshSlots();
     }
@@ -255,8 +262,35 @@ public class CustomerLine : MonoBehaviour
 
     private void RefreshSlots()
     {
-        for (int i = 0; i < queue.Count; i++)
-            queue[i].MoveToSlot(GetSlotPosition(i));
+        if (!waitingArea.enabled)
+        {
+            for (int i = 0; i < queue.Count; i++)
+                queue[i].MoveToSlot(GetSlotPosition(i));
+            return;
+        }
+
+        // Only the customer whose turn it is moves (to the front). The others stay where they stand.
+        if (queue.Count > 0 && queue[0] != frontCustomer)
+        {
+            frontCustomer = queue[0];
+            waitingArea.Release(frontCustomer);
+            frontCustomer.MoveToSlot(queueFront.position);
+        }
+    }
+
+    /// <summary>Where a new customer at this place in the line should stand.</summary>
+    private Vector3 GetSpotFor(Customer customer, int index, Vector3 from)
+    {
+        if (!waitingArea.enabled)
+            return GetSlotPosition(index);
+
+        if (index == 0)
+        {
+            frontCustomer = customer;
+            return queueFront.position;
+        }
+
+        return waitingArea.Take(customer, from, queueFront.position);
     }
 
     private Vector3 GetSlotPosition(int index)
@@ -277,6 +311,8 @@ public class CustomerLine : MonoBehaviour
             }
         }
 
+        waitingArea.CleanUp();
+
         if (removed)
             RefreshSlots();
     }
@@ -294,8 +330,17 @@ public class CustomerLine : MonoBehaviour
         if (queueFront != null)
         {
             Gizmos.color = Color.yellow;
-            for (int i = 0; i < maxQueueLength; i++)
-                Gizmos.DrawWireSphere(GetSlotPosition(i), 0.2f);
+
+            if (waitingArea.enabled)
+            {
+                Gizmos.DrawWireSphere(queueFront.position, 0.2f);
+                waitingArea.DrawGizmos(queueFront.position);
+            }
+            else
+            {
+                for (int i = 0; i < maxQueueLength; i++)
+                    Gizmos.DrawWireSphere(GetSlotPosition(i), 0.2f);
+            }
         }
 
         if (entryPoint == null)

@@ -46,6 +46,11 @@ public class CashDesk : MonoBehaviour
     [SerializeField, Min(1)]
     private int maxQueueSlots = 10;
 
+    [Tooltip("Customers waiting to pay stand in a loose group instead of a straight line.")]
+    [SerializeField] private CrowdSpots waitingArea = new CrowdSpots();
+
+    private Customer frontCustomer;
+
     [Tooltip("Where paid customers walk to and disappear.")]
     [SerializeField] private Transform exitPoint;
 
@@ -124,8 +129,23 @@ public class CashDesk : MonoBehaviour
 
         queue.Add(customer);
 
-        customer.JoinQueue(
-            GetSlotPosition(queue.Count - 1));
+        Vector3 spot;
+
+        if (!waitingArea.enabled)
+        {
+            spot = GetSlotPosition(queue.Count - 1);
+        }
+        else if (queue.Count == 1)
+        {
+            frontCustomer = customer;
+            spot = queueFront.position;
+        }
+        else
+        {
+            spot = waitingArea.Take(customer, customer.transform.position, queueFront.position);
+        }
+
+        customer.JoinQueue(spot);
     }
 
     // ------------------------------------------------ Price
@@ -279,6 +299,7 @@ public class CashDesk : MonoBehaviour
         SoundPlayer.Play(paySFX, 1f, 0.1f);
 
         queue.Remove(customer);
+        waitingArea.Release(customer);
 
         customer.Leave(
             BuildExitRoute(),
@@ -314,10 +335,23 @@ public class CashDesk : MonoBehaviour
 
     private void RefreshSlots()
     {
-        for (int i = 0; i < queue.Count; i++)
+        if (!waitingArea.enabled)
         {
-            queue[i].MoveToSlot(
-                GetSlotPosition(i));
+            for (int i = 0; i < queue.Count; i++)
+            {
+                queue[i].MoveToSlot(
+                    GetSlotPosition(i));
+            }
+
+            return;
+        }
+
+        // Only the customer whose turn it is moves (to the front). The others stay where they stand.
+        if (queue.Count > 0 && queue[0] != frontCustomer)
+        {
+            frontCustomer = queue[0];
+            waitingArea.Release(frontCustomer);
+            frontCustomer.MoveToSlot(queueFront.position);
         }
     }
 
@@ -349,6 +383,8 @@ public class CashDesk : MonoBehaviour
                 removed = true;
             }
         }
+
+        waitingArea.CleanUp();
 
         if (removed)
             RefreshSlots();
@@ -395,11 +431,19 @@ public class CashDesk : MonoBehaviour
         {
             Gizmos.color = Color.yellow;
 
-            for (int i = 0; i < maxQueueSlots; i++)
+            if (waitingArea.enabled)
             {
-                Gizmos.DrawWireSphere(
-                    GetSlotPosition(i),
-                    0.2f);
+                Gizmos.DrawWireSphere(queueFront.position, 0.2f);
+                waitingArea.DrawGizmos(queueFront.position);
+            }
+            else
+            {
+                for (int i = 0; i < maxQueueSlots; i++)
+                {
+                    Gizmos.DrawWireSphere(
+                        GetSlotPosition(i),
+                        0.2f);
+                }
             }
         }
 
