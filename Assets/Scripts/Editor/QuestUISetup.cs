@@ -39,6 +39,140 @@ public static class QuestUISetup
         Debug.Log("[QuestUISetup] QuestEntry.prefab rebuilt.");
     }
 
+    [MenuItem("Tools/Quests/Fix Quest UI Layout")]
+    private static void FixLayout()
+    {
+        if (!EditorUtility.DisplayDialog("Fix Quest UI Layout",
+                "Places the texts, icons and buttons of the quest list, quest entry and quest button " +
+                "inside the quest art (Task_bg, Task_kutucuk), so nothing overlaps.\n\n" +
+                "QuestEntry.prefab and the open scene are changed. Commit first. Continue?", "Fix", "Cancel"))
+        {
+            return;
+        }
+
+        FixEntryPrefab();
+        FixSceneQuestUI();
+        Debug.Log("[QuestUISetup] Quest UI layout fixed. Save the scene (Ctrl+S).");
+    }
+
+    // Numbers below come from the art: Task_kutucuk is 1080x300 with its inner box at x 65-1010, y 60-240
+    // and the icon slot at x 88-232. Task_bg is 1080x1106 with its paper starting under the top band (y 245).
+
+    private static void FixEntryPrefab()
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(EntryPrefabPath);
+
+        try
+        {
+            RectTransform rect = (RectTransform)root.transform;
+            rect.sizeDelta = new Vector2(900f, 250f);
+
+            LayoutElement layout = root.GetComponent<LayoutElement>();
+            if (layout != null)
+            {
+                layout.minHeight = 250f;
+                layout.preferredHeight = 250f;
+            }
+
+            // Icon in the slot on the left of the box.
+            Place(root.transform, "Icon", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(81f, -52f), new Vector2(185f, 52f));
+
+            // Texts and bar in the middle, buttons on the right.
+            Place(root.transform, "Description", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(205f, -122f), new Vector2(-250f, -62f));
+            Place(root.transform, "Reward", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(205f, -152f), new Vector2(-250f, -122f));
+            Place(root.transform, "ProgressBar", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(205f, 58f), new Vector2(-250f, 92f));
+            Place(root.transform, "HintButton", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-235f, -122f), new Vector2(-70f, -62f));
+            Place(root.transform, "ClaimButton", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-235f, 56f), new Vector2(-70f, 124f));
+
+            ShrinkTexts(root.transform);
+            PrefabUtility.SaveAsPrefabAsset(root, EntryPrefabPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    private static void FixSceneQuestUI()
+    {
+        QuestListUI list = Object.FindFirstObjectByType<QuestListUI>(FindObjectsInactive.Include);
+
+        if (list != null)
+        {
+            SerializedProperty panelProperty = new SerializedObject(list).FindProperty("panel");
+            GameObject panel = panelProperty != null ? panelProperty.objectReferenceValue as GameObject : null;
+            Transform window = panel != null ? panel.transform.Find("Window") : null;
+
+            if (window != null)
+            {
+                // Same shape as the art (1080x1106), so the clipboard is not stretched.
+                RectTransform windowRect = (RectTransform)window;
+                Undo.RecordObject(windowRect, "Fix Quest UI Layout");
+                windowRect.sizeDelta = new Vector2(960f, 983f);
+
+                // Title and count under the top band, list on the paper.
+                Place(window, "Region", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(45f, -272f), new Vector2(-45f, -212f));
+                Place(window, "Total", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(45f, -315f), new Vector2(-45f, -272f));
+                Place(window, "Scroll", Vector2.zero, Vector2.one, new Vector2(25f, 45f), new Vector2(-25f, -325f));
+                ShrinkTexts(window);
+            }
+            else
+            {
+                Debug.LogWarning("[QuestUISetup] Quest list Window not found.");
+            }
+        }
+
+        QuestButtonUI button = Object.FindFirstObjectByType<QuestButtonUI>(FindObjectsInactive.Include);
+
+        if (button != null)
+        {
+            // Same shape as the box art (3.6 : 1), icon in its slot.
+            RectTransform rect = (RectTransform)button.transform;
+            Undo.RecordObject(rect, "Fix Quest UI Layout");
+            rect.sizeDelta = new Vector2(560f, 156f);
+
+            Place(button.transform, "Icon", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(50f, -36f), new Vector2(122f, 36f));
+            Place(button.transform, "Description", Vector2.zero, Vector2.one, new Vector2(132f, 36f), new Vector2(-140f, -36f));
+            Place(button.transform, "Progress", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-140f, 36f), new Vector2(-40f, -36f));
+            ShrinkTexts(button.transform);
+        }
+
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+    }
+
+    private static void Place(Transform root, string childPath, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        Transform child = root.Find(childPath);
+
+        if (child == null)
+        {
+            Debug.LogWarning($"[QuestUISetup] '{childPath}' not found under {root.name}.");
+            return;
+        }
+
+        RectTransform rect = (RectTransform)child;
+        Undo.RecordObject(rect, "Fix Quest UI Layout");
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+    }
+
+    /// <summary>Lets every text shrink until it fits its box (no text goes over another).</summary>
+    private static void ShrinkTexts(Transform root)
+    {
+        foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
+        {
+            Undo.RecordObject(text, "Fix Quest UI Layout");
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 12f;
+            text.fontSizeMax = Mathf.Max(text.fontSizeMax, text.fontSize);
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.margin = Vector4.zero;
+        }
+    }
+
     [MenuItem("Tools/Quests/Create Quest UI")]
     private static void Create()
     {
