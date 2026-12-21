@@ -489,8 +489,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 0
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 22aa6c3d35a60724e956252567171fc7, type: 2}
+  m_sharedMaterial: {fileID: -3093150818833603631, guid: 22aa6c3d35a60724e956252567171fc7, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -626,8 +626,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: New Text
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 22aa6c3d35a60724e956252567171fc7, type: 2}
+  m_sharedMaterial: {fileID: -3093150818833603631, guid: 22aa6c3d35a60724e956252567171fc7, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1060,18 +1060,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StandUpgradeZone
   zone: {fileID: 6791950995072196167}
   standUpgrade: {fileID: 1011165118842653107}
-  fillDuration: 2
-  requireReentry: 1
-  fillImage: {fileID: 3104136199062252017}
-  costLabel: {fileID: 117612790765448838}
-  titleLabel: {fileID: 0}
-  levelLabel: {fileID: 0}
-  valueLabel: {fileID: 0}
-  fillSmoothing: 3
-  itemVisualPrefab: {fileID: 0}
-  coinInterval: 0.06
-  flyingSortingOrder: 20
-  payTickSFX: {fileID: 0}
 --- !u!1 &7456923786347389345
 GameObject:
   m_ObjectHideFlags: 0
