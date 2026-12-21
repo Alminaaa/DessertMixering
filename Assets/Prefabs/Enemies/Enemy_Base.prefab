@@ -433,9 +433,11 @@ MonoBehaviour:
   enemy: {fileID: 0}
   motor: {fileID: 0}
   flashRenderers: []
-  spriteDrawnFacingRight: 1
-  panicIndicator: {fileID: 8364485233896556055}
-  panicWobbleAngle: 12
+  spriteDrawnFacingRight: 0
+  animator: {fileID: 0}
+  pauseAnimationWhenStill: 1
+  panicIndicator: {fileID: 0}
+  panicWobbleAngle: 0
   panicWobbleSpeed: 25
 --- !u!1 &5650939945058810643
 GameObject:
@@ -453,7 +455,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &7252387704794112546
 Transform:
   m_ObjectHideFlags: 0

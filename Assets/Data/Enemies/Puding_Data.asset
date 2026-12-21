@@ -16,7 +16,7 @@ MonoBehaviour:
   maxHealth: 3
   baseMoveSpeed: 1.5
   canBeDamaged: 1
-  visualScale: 1
+  visualScale: 0.4
   vfxColor: {r: 0.45, g: 0.25, b: 0.1, a: 1}
   vfxScale: 1
   idleDurationMin: 2

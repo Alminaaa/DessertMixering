@@ -6,6 +6,9 @@ using UnityEngine;
 /// Only this child is scaled, so health, speed and collider never change.
 ///
 /// Put this on the "Visual" child of the enemy prefab.
+///
+/// Animation (optional): an Animator on this object with a Bool parameter "IsPanicking".
+/// The walk animation is paused on its current frame while the enemy stands still.
 /// </summary>
 public class EnemyVisual : MonoBehaviour
 {
@@ -16,7 +19,15 @@ public class EnemyVisual : MonoBehaviour
     [Tooltip("Sprites that flash when hit. Empty = every sprite under this object.")]
     [SerializeField] private SpriteRenderer[] flashRenderers;
 
+    [Tooltip("OFF when the art faces left.")]
     [SerializeField] private bool spriteDrawnFacingRight = true;
+
+    [Header("Animation (optional)")]
+    [Tooltip("Auto-filled from this object.")]
+    [SerializeField] private Animator animator;
+
+    [Tooltip("Pause the walk animation while the enemy stands still (there is no idle animation).")]
+    [SerializeField] private bool pauseAnimationWhenStill = true;
 
     [Header("Panic (placeholder until the real animation)")]
     [Tooltip("Shown only while panicking, e.g. a red '!' above the head.")]
@@ -26,6 +37,9 @@ public class EnemyVisual : MonoBehaviour
     [SerializeField] private float panicWobbleAngle = 12f;
 
     [SerializeField] private float panicWobbleSpeed = 25f;
+
+    private static readonly int IsPanickingHash = Animator.StringToHash("IsPanicking");
+    private bool hasPanicParameter;
 
     private float facing = 1f;
     private float scale = 1f;
@@ -42,6 +56,19 @@ public class EnemyVisual : MonoBehaviour
 
         if (enemy != null && enemy.Data != null)
             scale = enemy.Data.visualScale;
+
+        if (animator == null)
+            animator = GetComponent<Animator>();
+
+        hasPanicParameter = false;
+        if (animator != null && animator.runtimeAnimatorController != null)
+        {
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+            {
+                if (parameter.nameHash == IsPanickingHash)
+                    hasPanicParameter = true;
+            }
+        }
 
         if (flashRenderers == null || flashRenderers.Length == 0)
             flashRenderers = GetComponentsInChildren<SpriteRenderer>(true);
@@ -82,6 +109,21 @@ public class EnemyVisual : MonoBehaviour
         Apply();
         UpdateFlash();
         UpdatePanicLook();
+        UpdateAnimator();
+    }
+
+    private void UpdateAnimator()
+    {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return;
+
+        bool panicking = enemy != null && enemy.IsPanicking;
+
+        if (hasPanicParameter)
+            animator.SetBool(IsPanickingHash, panicking);
+
+        bool moving = motor == null || motor.Velocity.sqrMagnitude > 0.0025f;
+        animator.speed = pauseAnimationWhenStill && !moving && !panicking ? 0f : 1f;
     }
 
     private void Apply()
