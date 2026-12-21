@@ -17,7 +17,7 @@ MonoBehaviour:
   autoClaim: 0
   tasks:
   - description: Sell 15 desserts
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 0
     item: {fileID: 0}
     zoneId: 
@@ -25,7 +25,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Earn 200 money
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 1
     item: {fileID: 0}
     zoneId: 
@@ -33,7 +33,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Sell 30 desserts
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 0
     item: {fileID: 0}
     zoneId: 
@@ -41,7 +41,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Earn 500 money
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 1
     item: {fileID: 0}
     zoneId: 

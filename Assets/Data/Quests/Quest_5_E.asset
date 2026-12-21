@@ -17,23 +17,23 @@ MonoBehaviour:
   autoClaim: 0
   tasks:
   - description: Raise the cashier speed to level 10
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 81e6cf04424d8b545ba99ac39e8a5e00, type: 3}
     goal: 11
     item: {fileID: 0}
     zoneId: 
     target: 10
     rewardMoney: 0
     hintId: 
-  - description: Raise the sutlac price to level 20
-    icon: {fileID: 0}
+  - description: Raise the croissant price to level 20
+    icon: {fileID: 21300000, guid: 4bb3afb61b7e4634c923fe79289b0c88, type: 3}
     goal: 9
     item: {fileID: 11400000, guid: 4cef168f2abb83742bd2e580c8497644, type: 2}
     zoneId: 
     target: 20
     rewardMoney: 0
     hintId: 
-  - description: Raise the pudding price to level 30
-    icon: {fileID: 0}
+  - description: Raise the donut price to level 30
+    icon: {fileID: 21300000, guid: 4bb3afb61b7e4634c923fe79289b0c88, type: 3}
     goal: 9
     item: {fileID: 11400000, guid: 8414a53eb51bfb64e8d2639aa0d12c79, type: 2}
     zoneId: 
@@ -41,7 +41,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Raise the tip box to level 15
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: d904ddfec7f85ee4e9e4e1a3bd3d110d, type: 3}
     goal: 10
     item: {fileID: 0}
     zoneId: 
@@ -49,7 +49,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Sell 100 desserts
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 0
     item: {fileID: 0}
     zoneId: 
@@ -57,7 +57,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Earn 10000 money
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 1
     item: {fileID: 0}
     zoneId: 
@@ -65,7 +65,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Raise the cashier speed to level 15
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 81e6cf04424d8b545ba99ac39e8a5e00, type: 3}
     goal: 11
     item: {fileID: 0}
     zoneId: 

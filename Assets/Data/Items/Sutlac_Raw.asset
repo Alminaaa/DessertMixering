@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Sutlac_Raw
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   id: sutlac_raw
-  displayName: Sutlac
-  icon: {fileID: 0}
+  displayName: Raw Croissant
+  icon: {fileID: 21300000, guid: 117fbe13e9bca8b43a01eb222eae6611, type: 3}
   placeholderColor: {r: 0.98742133, g: 0.79329056, b: 0.70485735, a: 1}
   takesInventorySpace: 1
   showInHud: 1
   hudOrder: 11
+  sellPrice: 10

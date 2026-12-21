@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Puding_Raw
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   id: puding_raw
-  displayName: Puding
-  icon: {fileID: 0}
+  displayName: Raw Donut
+  icon: {fileID: 21300000, guid: 043c3258ff5fd1e41bc68a73e0ef197c, type: 3}
   placeholderColor: {r: 0.67295593, g: 0.29242003, b: 0, a: 1}
   takesInventorySpace: 1
   showInHud: 1
   hudOrder: 10
+  sellPrice: 10

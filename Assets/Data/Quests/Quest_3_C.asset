@@ -17,7 +17,7 @@ MonoBehaviour:
   autoClaim: 0
   tasks:
   - description: Raise the tip box to level 5
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: d904ddfec7f85ee4e9e4e1a3bd3d110d, type: 3}
     goal: 10
     item: {fileID: 0}
     zoneId: 
@@ -25,7 +25,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Earn 2000 money
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 1
     item: {fileID: 0}
     zoneId: 
@@ -33,7 +33,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Collect 40 desserts
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c24e765573f6ef641bbff849e334e817, type: 3}
     goal: 3
     item: {fileID: 0}
     zoneId: 
@@ -41,7 +41,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Make 50 sales
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 0
     item: {fileID: 0}
     zoneId: 
@@ -49,15 +49,15 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Spend 5000 money
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 2
     item: {fileID: 0}
     zoneId: 
     target: 5000
     rewardMoney: 0
     hintId: 
-  - description: Raise the pudding price to level 20
-    icon: {fileID: 0}
+  - description: Raise the donut price to level 20
+    icon: {fileID: 21300000, guid: 4bb3afb61b7e4634c923fe79289b0c88, type: 3}
     goal: 9
     item: {fileID: 11400000, guid: 8414a53eb51bfb64e8d2639aa0d12c79, type: 2}
     zoneId: 

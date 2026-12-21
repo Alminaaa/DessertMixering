@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Puding_Cooked
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   id: puding_cooked
-  displayName: Pismis Puding
-  icon: {fileID: 0}
+  displayName: Donut
+  icon: {fileID: 21300000, guid: 2e680dca26a68f34cb424a9bc455c662, type: 3}
   placeholderColor: {r: 0.38993704, g: 0.2586683, b: 0.09196623, a: 1}
   takesInventorySpace: 1
   showInHud: 1

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Sutlac_Cooked
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   id: sutlac_cooked
-  displayName: Pismis Sutlac
-  icon: {fileID: 0}
+  displayName: Croissant
+  icon: {fileID: 21300000, guid: 1d81f2380a595784e8cefa17073e0e4f, type: 3}
   placeholderColor: {r: 1, g: 0.82745045, b: 0.65723264, a: 1}
   takesInventorySpace: 1
   showInHud: 1

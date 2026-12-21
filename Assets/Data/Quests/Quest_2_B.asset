@@ -17,7 +17,7 @@ MonoBehaviour:
   autoClaim: 0
   tasks:
   - description: Upgrade dessert prices 5 times
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 4bb3afb61b7e4634c923fe79289b0c88, type: 3}
     goal: 6
     item: {fileID: 0}
     zoneId: 
@@ -25,7 +25,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Earn 600 money
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 1
     item: {fileID: 0}
     zoneId: 
@@ -33,7 +33,7 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Spend 1000 money
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 2
     item: {fileID: 0}
     zoneId: 
@@ -41,15 +41,15 @@ MonoBehaviour:
     rewardMoney: 0
     hintId: 
   - description: Make 30 sales
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: c971d3c20eb14b446a28a2dd8832e9e4, type: 3}
     goal: 0
     item: {fileID: 0}
     zoneId: 
     target: 30
     rewardMoney: 0
     hintId: 
-  - description: Raise the pudding price to level 10
-    icon: {fileID: 0}
+  - description: Raise the donut price to level 10
+    icon: {fileID: 21300000, guid: 4bb3afb61b7e4634c923fe79289b0c88, type: 3}
     goal: 9
     item: {fileID: 11400000, guid: 8414a53eb51bfb64e8d2639aa0d12c79, type: 2}
     zoneId: 

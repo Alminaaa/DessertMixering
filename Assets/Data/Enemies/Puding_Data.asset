@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6761a35037628ec49bb225ce28b32b7e, type: 3}
   m_Name: Puding_Data
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Puding
+  enemyName: Donut
   maxHealth: 3
   baseMoveSpeed: 1.5
   canBeDamaged: 1
