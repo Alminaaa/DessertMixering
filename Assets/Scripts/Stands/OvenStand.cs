@@ -38,12 +38,10 @@ public class OvenStand : MonoBehaviour, ISaveable
     [SerializeField] private Transform counterStart;
 
     [Header("Cooked Stack")]
-    [SerializeField]
-    private Vector2 stackOffset =
-        new Vector2(0.25f, 0f);
+    [Tooltip("How the cooked desserts are piled at Counter Start.")]
+    [SerializeField] private StackGrid stackGrid = new StackGrid();
 
-    [SerializeField, Min(1)]
-    private int maxVisibleStack = 10;
+    private int maxVisibleStack => stackGrid.MaxVisible;
 
     [SerializeField] private int stackSortingOrder = 5;
     [SerializeField] private int flyingSortingOrder = 20;
@@ -356,8 +354,7 @@ public class OvenStand : MonoBehaviour, ISaveable
                 ? counterStart.position
                 : transform.position;
 
-        return start +
-            (Vector3)(stackOffset * Mathf.Max(0, index));
+        return start + stackGrid.GetOffset(index);
     }
 
     private void RefreshStackVisuals()
@@ -379,7 +376,7 @@ public class OvenStand : MonoBehaviour, ISaveable
                 visual,
                 cookedItem);
 
-            visual.sortingOrder = stackSortingOrder;
+            visual.sortingOrder = stackSortingOrder + stackGrid.GetSortingOffset(stackVisuals.Count);
 
             visual.transform.position =
                 GetStackPosition(stackVisuals.Count);
@@ -394,6 +391,8 @@ public class OvenStand : MonoBehaviour, ISaveable
             if (stackVisuals[i].gameObject.activeSelf != show)
                 stackVisuals[i].gameObject.SetActive(show);
         }
+
+        stackGrid.UpdateOverflowLabel(CookedCount);
     }
 
     private void RefreshUI()

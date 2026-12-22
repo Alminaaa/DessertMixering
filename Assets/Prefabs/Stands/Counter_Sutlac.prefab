@@ -300,7 +300,7 @@ Transform:
   m_GameObject: {fileID: 4470765655617180835}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.9, y: 0.2, z: 0}
+  m_LocalPosition: {x: 0.05, y: 0.2, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -502,8 +502,15 @@ MonoBehaviour:
   zone: {fileID: 6862986578091489726}
   itemVisualPrefab: {fileID: 7321433086803121192, guid: 2fe5d4f35867b4d418081beecb72297c, type: 3}
   stackStart: {fileID: 1462787426197449720}
-  stackOffset: {x: 0.25, y: 0}
-  maxVisibleStack: 10
+  stackGrid:
+    columns: 5
+    rows: 3
+    layers: 3
+    columnSpacing: {x: 0.3, y: 0}
+    rowSpacing: {x: 0, y: 0.15}
+    layerSpacing: {x: 0, y: 0.25}
+    centerRows: 1
+    overflowLabel: {fileID: 0}
   stackSortingOrder: 5
   flyingSortingOrder: 20
   signIcon: {fileID: 7043447458784013911}
@@ -527,6 +534,12 @@ MonoBehaviour:
   pathPoints: []
   queueFront: {fileID: 1441990992563125881}
   queueSpacing: {x: 0, y: -0.8}
+  waitingArea:
+    enabled: 1
+    centerOffset: {x: 0, y: -1.1}
+    radius: 0.9
+    spacing: 0.35
+    jitter: 0.15
   spawnIntervalMin: 4
   spawnIntervalMax: 7
   maxQueueLength: 5

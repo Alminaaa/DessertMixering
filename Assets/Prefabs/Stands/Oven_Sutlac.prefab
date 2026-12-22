@@ -689,8 +689,15 @@ MonoBehaviour:
   itemVisualPrefab: {fileID: 7321433086803121192, guid: 2fe5d4f35867b4d418081beecb72297c, type: 3}
   ovenPoint: {fileID: 2334570255009969912}
   counterStart: {fileID: 7108532177129707200}
-  stackOffset: {x: 0.25, y: 0}
-  maxVisibleStack: 10
+  stackGrid:
+    columns: 5
+    rows: 3
+    layers: 3
+    columnSpacing: {x: 0.3, y: 0}
+    rowSpacing: {x: 0, y: 0.15}
+    layerSpacing: {x: 0, y: 0.25}
+    centerRows: 1
+    overflowLabel: {fileID: 0}
   stackSortingOrder: 5
   flyingSortingOrder: 20
   bakeUIRoot: {fileID: 3918054338764241453}
@@ -973,7 +980,7 @@ Transform:
   m_GameObject: {fileID: 8202630437628719487}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2, y: 0.3, z: 0}
+  m_LocalPosition: {x: -0.38, y: -1.1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

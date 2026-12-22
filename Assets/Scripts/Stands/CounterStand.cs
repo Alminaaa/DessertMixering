@@ -32,12 +32,10 @@ public class CounterStand : MonoBehaviour, ISaveable
     [SerializeField] private Transform stackStart;
 
     [Header("Stack")]
-    [SerializeField]
-    private Vector2 stackOffset =
-        new Vector2(0.25f, 0f);
+    [Tooltip("How the desserts are piled at Stack Start.")]
+    [SerializeField] private StackGrid stackGrid = new StackGrid();
 
-    [SerializeField, Min(1)]
-    private int maxVisibleStack = 10;
+    private int maxVisibleStack => stackGrid.MaxVisible;
 
     [SerializeField] private int stackSortingOrder = 5;
     [SerializeField] private int flyingSortingOrder = 20;
@@ -256,8 +254,7 @@ public class CounterStand : MonoBehaviour, ISaveable
                 ? stackStart.position
                 : transform.position;
 
-        return start +
-            (Vector3)(stackOffset * Mathf.Max(0, index));
+        return start + stackGrid.GetOffset(index);
     }
 
     private void RefreshVisuals()
@@ -289,7 +286,7 @@ public class CounterStand : MonoBehaviour, ISaveable
                 dessertItem);
 
             visual.sortingOrder =
-                stackSortingOrder;
+                stackSortingOrder + stackGrid.GetSortingOffset(stackVisuals.Count);
 
             visual.transform.position =
                 GetStackPosition(stackVisuals.Count);
@@ -306,6 +303,8 @@ public class CounterStand : MonoBehaviour, ISaveable
                 stackVisuals[i].gameObject.SetActive(show);
             }
         }
+
+        stackGrid.UpdateOverflowLabel(StockCount);
     }
 
     private void RefreshLabel()
