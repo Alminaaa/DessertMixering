@@ -550,8 +550,8 @@ MonoBehaviour:
   flyDuration: 0.25
   flyingSortingOrder: 20
   cashDesk: {fileID: 0}
-  buySFX: {fileID: 0}
-  angrySFX: {fileID: 0}
+  buySFX: {fileID: 8300000, guid: d42c94e46eab0a24b82e3cf4218d1d6c, type: 3}
+  angrySFX: {fileID: 8300000, guid: a9450b344f367d04890a34ba15ed8899, type: 3}
 --- !u!1 &6568567796805411372
 GameObject:
   m_ObjectHideFlags: 0
