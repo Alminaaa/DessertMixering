@@ -13382,6 +13382,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Oven_Puding
       objectReference: {fileID: 0}
+    - target: {fileID: 6382260472912745413, guid: a3dfb34d60efaf94fa7b2f1c9d8dfca3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 6382260472912745413, guid: a3dfb34d60efaf94fa7b2f1c9d8dfca3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -2.97
+      objectReference: {fileID: 0}
     - target: {fileID: 8054156517634041217, guid: a3dfb34d60efaf94fa7b2f1c9d8dfca3, type: 3}
       propertyPath: m_Size.x
       value: 16.856472
@@ -14541,7 +14549,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8694348003048286193, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8715371935138209799, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_PreserveAspect
@@ -14725,6 +14733,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1276979363689547835, guid: f03172c66b3d84f4da98c11f6f0720dd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.92
+      objectReference: {fileID: 0}
+    - target: {fileID: 1276979363689547835, guid: f03172c66b3d84f4da98c11f6f0720dd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -2.96
+      objectReference: {fileID: 0}
     - target: {fileID: 1918796903349331238, guid: f03172c66b3d84f4da98c11f6f0720dd, type: 3}
       propertyPath: m_Size.x
       value: 16.884567

@@ -13,6 +13,9 @@ public class SoundPlayer : MonoBehaviour
 
     private static SoundPlayer instance;
     private static bool isQuitting;
+    private static AudioMixer configuredMixer;
+    private static AudioMixerGroup configuredSfxGroup;
+    private static bool warnedMissingGroup;
 
     private AudioSource[] sources;
     private int nextIndex;
@@ -22,6 +25,9 @@ public class SoundPlayer : MonoBehaviour
     {
         instance = null;
         isQuitting = false;
+        configuredMixer = null;
+        configuredSfxGroup = null;
+        warnedMissingGroup = false;
         Application.quitting -= OnQuitting;
         Application.quitting += OnQuitting;
     }
@@ -29,6 +35,39 @@ public class SoundPlayer : MonoBehaviour
     private static void OnQuitting()
     {
         isQuitting = true;
+    }
+
+    /// <summary>
+    /// Uses the mixer assigned in OptionsMenuUI, even when it is outside Resources.
+    /// Existing and future pooled sources share its SFX group.
+    /// </summary>
+    public static void ConfigureMixer(AudioMixer mixer)
+    {
+        if (mixer == null) return;
+
+        configuredMixer = mixer;
+        configuredSfxGroup = FindSfxGroup(mixer);
+        warnedMissingGroup = false;
+
+        if (instance != null)
+            instance.ApplyMixerGroup();
+    }
+
+    private static AudioMixerGroup FindSfxGroup(AudioMixer mixer)
+    {
+        if (mixer == null) return null;
+        foreach (AudioMixerGroup group in mixer.FindMatchingGroups("SFX"))
+        {
+            if (group != null && group.name == "SFX") return group;
+        }
+        return null;
+    }
+
+    private void ApplyMixerGroup()
+    {
+        if (sources == null) return;
+        foreach (AudioSource source in sources)
+            if (source != null) source.outputAudioMixerGroup = configuredSfxGroup;
     }
 
     /// <summary>
@@ -54,38 +93,32 @@ public class SoundPlayer : MonoBehaviour
     }
 
     private void Awake()
-{
-    sources = new AudioSource[PoolSize];
-
-    AudioMixer mixer =
-        Resources.Load<AudioMixer>("GameAudio");
-
-    AudioMixerGroup sfxGroup = null;
-
-    if (mixer != null)
     {
-        AudioMixerGroup[] groups =
-            mixer.FindMatchingGroups("SFX");
+        sources = new AudioSource[PoolSize];
 
-        if (groups.Length > 0)
-            sfxGroup = groups[0];
+        // Standalone test scenes may not have an OptionsMenuUI.
+        if (configuredMixer == null)
+            ConfigureMixer(Resources.Load<AudioMixer>("GameAudio"));
+
+        for (int i = 0; i < PoolSize; i++)
+        {
+            AudioSource source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            source.outputAudioMixerGroup = configuredSfxGroup;
+            sources[i] = source;
+        }
     }
-
-    for (int i = 0; i < PoolSize; i++)
-    {
-        AudioSource source =
-            gameObject.AddComponent<AudioSource>();
-
-        source.playOnAwake = false;
-        source.spatialBlend = 0f;
-        source.outputAudioMixerGroup = sfxGroup;
-
-        sources[i] = source;
-    }
-}
 
     private void PlayInternal(AudioClip clip, float volume, float pitchVariation)
     {
+        if (configuredSfxGroup == null && !warnedMissingGroup)
+        {
+            warnedMissingGroup = true;
+            Debug.LogWarning("[SoundPlayer] No SFX mixer group found. " +
+                             "Assign GameAudio in OptionsMenuUI or use Resources/GameAudio.", this);
+        }
+
         AudioSource source = sources[nextIndex];
         nextIndex = (nextIndex + 1) % PoolSize;
 

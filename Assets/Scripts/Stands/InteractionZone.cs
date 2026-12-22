@@ -25,6 +25,50 @@ public class InteractionZone : MonoBehaviour
     public event Action PlayerExited;
 
     private Collider2D zoneCollider;
+    private bool usePlayerBodyOverlap;
+    private PlayerInventory cachedPlayer;
+    private Collider2D playerBody;
+
+    // Only upgrade zones opt in. Existing stand/storage zones keep point detection.
+    public void EnablePlayerBodyOverlap()
+    {
+        usePlayerBodyOverlap = true;
+    }
+
+    public bool ContainsPlayer()
+    {
+        PlayerInventory player = PlayerInventory.Instance;
+        if (player == null || !isActiveAndEnabled ||
+            zoneCollider == null || !zoneCollider.enabled)
+            return false;
+
+        if (zoneCollider.OverlapPoint(player.transform.position))
+            return true;
+
+        if (!usePlayerBodyOverlap)
+            return false;
+
+        if (cachedPlayer != player || playerBody == null)
+        {
+            cachedPlayer = player;
+            playerBody = null;
+            foreach (Collider2D candidate in player.GetComponents<Collider2D>())
+            {
+                if (candidate.enabled && !candidate.isTrigger)
+                {
+                    playerBody = candidate;
+                    break;
+                }
+            }
+        }
+
+        if (playerBody == null || !playerBody.enabled ||
+            !playerBody.gameObject.activeInHierarchy)
+            return false;
+
+        ColliderDistance2D distance = zoneCollider.Distance(playerBody);
+        return distance.isValid && distance.isOverlapped;
+    }
 
     private void Awake()
     {
@@ -34,8 +78,7 @@ public class InteractionZone : MonoBehaviour
 
     private void Update()
     {
-        PlayerInventory player = PlayerInventory.Instance;
-        bool inside = player != null && zoneCollider.OverlapPoint(player.transform.position);
+        bool inside = ContainsPlayer();
 
         if (inside)
             TimeInside += Time.deltaTime;

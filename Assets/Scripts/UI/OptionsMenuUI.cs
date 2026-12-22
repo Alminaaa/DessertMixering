@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Audio;
@@ -32,9 +33,19 @@ public class OptionsMenuUI : MonoBehaviour
     private bool pausedByMenu;
 
     public bool IsOpen { get; private set; }
+    private bool initialized;
+    private readonly HashSet<string> failedParameters = new HashSet<string>();
 
     private void Awake()
     {
+        // Both UI and gameplay SFX must use the exact same mixer asset.
+        if (audioMixer == null)
+            audioMixer = Resources.Load<AudioMixer>("GameAudio");
+        if (audioMixer != null)
+            SoundPlayer.ConfigureMixer(audioMixer);
+        else
+            Debug.LogError("[OptionsMenuUI] GameAudio mixer is not assigned.", this);
+
         if (optionsPanel != null)
             optionsPanel.SetActive(false);
     }
@@ -55,6 +66,7 @@ public class OptionsMenuUI : MonoBehaviour
         }
 
         LoadSettings();
+        initialized = true;
 
         musicSlider.onValueChanged.AddListener(
             SetMusicVolume
@@ -71,7 +83,7 @@ public class OptionsMenuUI : MonoBehaviour
 
     public void OpenOptions()
     {
-        if (!isActiveAndEnabled ||
+        if (!initialized || !isActiveAndEnabled ||
             IsOpen ||
             optionsPanel == null)
             return;
@@ -114,6 +126,7 @@ public class OptionsMenuUI : MonoBehaviour
         PlayerPrefs.SetFloat(VoiceKey, savedVoice);
 
         PlayerPrefs.Save();
+        ApplySavedVolumes();
 
         ClosePanel();
     }
@@ -207,14 +220,21 @@ public class OptionsMenuUI : MonoBehaviour
         if (audioMixer == null)
             return;
 
+        value = Mathf.Clamp01(value);
         float volumeDB = value <= 0.0001f
             ? -80f
             : Mathf.Log10(value) * 20f;
 
-        audioMixer.SetFloat(
-            parameterName,
-            volumeDB
-        );
+        if (!audioMixer.SetFloat(parameterName, volumeDB))
+        {
+            if (failedParameters.Add(parameterName))
+                Debug.LogWarning("[OptionsMenuUI] Unable to set exposed mixer parameter: " +
+                                 parameterName, this);
+        }
+        else
+        {
+            failedParameters.Remove(parameterName);
+        }
     }
 
     private void OnDisable()
