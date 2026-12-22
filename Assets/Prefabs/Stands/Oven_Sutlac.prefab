@@ -703,9 +703,9 @@ MonoBehaviour:
   bakeUIRoot: {fileID: 3918054338764241453}
   bakeFill: {fileID: 700897260750269741}
   queueLabel: {fileID: 2176156595883004083}
-  dropSFX: {fileID: 0}
-  pickupSFX: {fileID: 0}
-  bakedSFX: {fileID: 0}
+  dropSFX: {fileID: 8300000, guid: c8fc781a6a647304f950675861fce682, type: 3}
+  pickupSFX: {fileID: 8300000, guid: 75805c0589359074c97622b418a88170, type: 3}
+  bakedSFX: {fileID: 8300000, guid: 51ae529b94048124f949a1c253dfcbf5, type: 3}
   saveId: oven_sutlac
 --- !u!114 &7032612780777683702
 MonoBehaviour:

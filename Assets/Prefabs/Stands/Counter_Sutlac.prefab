@@ -515,7 +515,7 @@ MonoBehaviour:
   flyingSortingOrder: 20
   signIcon: {fileID: 7043447458784013911}
   countLabel: {fileID: 2527603117741406586}
-  dropSFX: {fileID: 0}
+  dropSFX: {fileID: 8300000, guid: c8fc781a6a647304f950675861fce682, type: 3}
   saveId: counter_sutlac
 --- !u!114 &1555042770238194916
 MonoBehaviour:

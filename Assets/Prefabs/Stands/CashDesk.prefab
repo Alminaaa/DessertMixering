@@ -1750,12 +1750,18 @@ MonoBehaviour:
   queueFront: {fileID: 8559015443353373017}
   queueSpacing: {x: 0, y: -0.8}
   maxQueueSlots: 10
+  waitingArea:
+    enabled: 1
+    centerOffset: {x: 0, y: -1.1}
+    radius: 0.9
+    spacing: 0.35
+    jitter: 0.15
   exitPoint: {fileID: 0}
   exitPathPoints: []
   itemVisualPrefab: {fileID: 7321433086803121192, guid: 2fe5d4f35867b4d418081beecb72297c, type: 3}
   flyDuration: 0.35
   flyingSortingOrder: 20
-  paySFX: {fileID: 0}
+  paySFX: {fileID: 8300000, guid: 340732ec35e9f4a4ab173010c29b9556, type: 3}
 --- !u!1 &8130185615705041398
 GameObject:
   m_ObjectHideFlags: 0

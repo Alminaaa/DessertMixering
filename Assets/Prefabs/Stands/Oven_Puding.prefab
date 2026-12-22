@@ -803,9 +803,9 @@ MonoBehaviour:
   bakeUIRoot: {fileID: 5682752995823642864}
   bakeFill: {fileID: 6678516853608145192}
   queueLabel: {fileID: 4062699722716860012}
-  dropSFX: {fileID: 0}
-  pickupSFX: {fileID: 0}
-  bakedSFX: {fileID: 0}
+  dropSFX: {fileID: 8300000, guid: c8fc781a6a647304f950675861fce682, type: 3}
+  pickupSFX: {fileID: 8300000, guid: 75805c0589359074c97622b418a88170, type: 3}
+  bakedSFX: {fileID: 8300000, guid: 51ae529b94048124f949a1c253dfcbf5, type: 3}
   saveId: oven_puding
 --- !u!114 &1011165118842653107
 MonoBehaviour:

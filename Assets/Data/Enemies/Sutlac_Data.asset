@@ -26,7 +26,7 @@ MonoBehaviour:
   damageFlashDuration: 0.1
   damageFlashColor: {r: 1, g: 0.35, b: 0.35, a: 1}
   hitVFX: {fileID: 8552749682071810380, guid: b294932049712d84596477d1413455c2, type: 3}
-  hitSFX: {fileID: 0}
+  hitSFX: {fileID: 8300000, guid: b48a3d888f717494682455da1f86360e, type: 3}
   hitSFXVolume: 1
   canPanic: 1
   panicSpeedMultiplier: 1.5
@@ -38,8 +38,8 @@ MonoBehaviour:
   panicSFX: {fileID: 0}
   panicSFXVolume: 1
   deathVFX: {fileID: 8552749682071810380, guid: a3af35f9a7aece146a41e291208ff789, type: 3}
-  deathSFX: {fileID: 0}
-  deathSFXVolume: 1
+  deathSFX: {fileID: 8300000, guid: cfc87d63d1ca6fc46b31141c4ce0fff5, type: 3}
+  deathSFXVolume: 0.614
   canDropLoot: 1
   lootPrefab: {fileID: 1316498173273171139, guid: 9d3da2a487aa3be49b5ed7bd2a9d642f, type: 3}
   lootDropChance: 1

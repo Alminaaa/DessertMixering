@@ -71,7 +71,7 @@ MonoBehaviour:
   flyingSortingOrder: 20
   signIcon: {fileID: 8777106198152862380}
   countLabel: {fileID: 2853173368107746302}
-  dropSFX: {fileID: 0}
+  dropSFX: {fileID: 8300000, guid: c8fc781a6a647304f950675861fce682, type: 3}
   saveId: counter_puding
 --- !u!114 &5429110377935434830
 MonoBehaviour:

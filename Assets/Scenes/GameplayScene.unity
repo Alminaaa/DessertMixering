@@ -2206,9 +2206,9 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 2459becc72c912f4fa82f58edd78c099, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 1
+  m_Volume: 0.33
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -4408,7 +4408,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1537
   airSortingBoost: 100
-  jumpSound: {fileID: 0}
+  jumpSound: {fileID: 8300000, guid: 931cbe1aa39db8b4ebd656ad0b341f59, type: 3}
   landSound: {fileID: 0}
 --- !u!82 &708379720
 AudioSource:
@@ -13825,6 +13825,22 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: -0.07
       objectReference: {fileID: 0}
+    - target: {fileID: 2680851971926200793, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
+      propertyPath: m_Radius
+      value: 0.47631067
+      objectReference: {fileID: 0}
+    - target: {fileID: 2680851971926200793, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
+      propertyPath: m_Offset.x
+      value: 0.026708843
+      objectReference: {fileID: 0}
+    - target: {fileID: 2680851971926200793, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.70779157
+      objectReference: {fileID: 0}
+    - target: {fileID: 2680851971926200793, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
+      propertyPath: m_IsTrigger
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2759438579365287748, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalScale.x
       value: 1.92
@@ -13839,11 +13855,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2759438579365287748, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -12.1241
+      value: -8.013
       objectReference: {fileID: 0}
     - target: {fileID: 2759438579365287748, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 13.476
+      value: 22.476
       objectReference: {fileID: 0}
     - target: {fileID: 2759438579365287748, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.z
@@ -13883,11 +13899,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3066885986219731383, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -1.88
+      value: -0.043
       objectReference: {fileID: 0}
     - target: {fileID: 3066885986219731383, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.11
+      value: 0.157
       objectReference: {fileID: 0}
     - target: {fileID: 6621095261651880627, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_LocalPosition.x
@@ -13903,19 +13919,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8468544177912611294, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_Size.x
-      value: 14.875288
+      value: 9.368792
       objectReference: {fileID: 0}
     - target: {fileID: 8468544177912611294, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_Size.y
-      value: 8.976144
+      value: 3.962791
       objectReference: {fileID: 0}
     - target: {fileID: 8468544177912611294, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_Offset.x
-      value: -0.177989
+      value: -0.1779871
       objectReference: {fileID: 0}
     - target: {fileID: 8468544177912611294, guid: 07106adfcfffee744b5c61db69ff5155, type: 3}
       propertyPath: m_Offset.y
-      value: -1.2232118
+      value: -1.0345376
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
