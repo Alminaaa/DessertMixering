@@ -28,7 +28,13 @@ public class Customer : MonoBehaviour
     [Tooltip("Main sprite, flipped to face the walking direction.")]
     [SerializeField] private SpriteRenderer body;
 
+    [Tooltip("Without an Animator: which way the single body picture looks.")]
     [SerializeField] private bool spriteDrawnFacingRight = true;
+
+    [Header("Animation (optional)")]
+    [Tooltip("4-direction walk on the Body. Float parameters 'MoveX' and 'MoveY'. " +
+             "There is no left animation: the right one is mirrored. Standing still shows the first frame.")]
+    [SerializeField] private Animator animator;
 
     [Tooltip("Shown above the head while carrying a dessert.")]
     [SerializeField] private SpriteRenderer carryVisual;
@@ -44,6 +50,13 @@ public class Customer : MonoBehaviour
     public bool IsAngry { get; private set; }
     public ItemData CarriedItem { get; private set; }
 
+    private static readonly int MoveXHash = Animator.StringToHash("MoveX");
+    private static readonly int MoveYHash = Animator.StringToHash("MoveY");
+
+    private bool hasMoveParameters;
+    private bool wasMoving = true;
+    private Vector2 facingDirection = Vector2.down;
+
     private readonly List<Vector3> route = new List<Vector3>();
     private int routeIndex;
     private float speed;
@@ -51,6 +64,23 @@ public class Customer : MonoBehaviour
     private void Awake()
     {
         speed = walkSpeed;
+
+        if (animator == null && body != null)
+            animator = body.GetComponent<Animator>();
+
+        if (animator != null && animator.runtimeAnimatorController != null)
+        {
+            bool hasX = false;
+            bool hasY = false;
+
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+            {
+                if (parameter.nameHash == MoveXHash) hasX = true;
+                if (parameter.nameHash == MoveYHash) hasY = true;
+            }
+
+            hasMoveParameters = hasX && hasY;
+        }
 
         if (carryVisual != null)
             carryVisual.gameObject.SetActive(false);
@@ -135,14 +165,24 @@ public class Customer : MonoBehaviour
     private void Update()
     {
         if (routeIndex >= route.Count)
+        {
+            UpdateAnimation(false);
             return;
+        }
 
         Vector3 target = route[routeIndex];
         target.z = transform.position.z;
 
         Vector3 position = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
-        UpdateFacing(position.x - transform.position.x);
+        Vector3 delta = position - transform.position;
+
+        if (hasMoveParameters)
+            UpdateDirection(delta);
+        else
+            UpdateFacing(delta.x);
+
         transform.position = position;
+        UpdateAnimation(delta.sqrMagnitude > 0.0000001f);
 
         if ((position - target).sqrMagnitude > 0.0001f)
             return;
@@ -157,6 +197,46 @@ public class Customer : MonoBehaviour
             Destroy(gameObject);
         else
             CurrentState = State.Waiting;
+    }
+
+    /// <summary>4 directions: down, up, right, and left as the mirrored right.</summary>
+    private void UpdateDirection(Vector3 delta)
+    {
+        if (delta.sqrMagnitude < 0.0000001f)
+            return;
+
+        if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
+            facingDirection = delta.x > 0f ? Vector2.right : Vector2.left;
+        else
+            facingDirection = delta.y > 0f ? Vector2.up : Vector2.down;
+
+        bool left = facingDirection == Vector2.left;
+
+        if (body != null)
+            body.flipX = left;
+
+        // The left walk is the right walk mirrored.
+        animator.SetFloat(MoveXHash, left ? 1f : facingDirection.x);
+        animator.SetFloat(MoveYHash, facingDirection.y);
+    }
+
+    /// <summary>Walking plays the animation; standing shows its first frame.</summary>
+    private void UpdateAnimation(bool moving)
+    {
+        if (!hasMoveParameters || moving == wasMoving)
+            return;
+
+        wasMoving = moving;
+
+        if (moving)
+        {
+            animator.speed = 1f;
+        }
+        else
+        {
+            animator.Play(animator.GetCurrentAnimatorStateInfo(0).shortNameHash, 0, 0f);
+            animator.speed = 0f;
+        }
     }
 
     private void UpdateFacing(float deltaX)
