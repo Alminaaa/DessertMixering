@@ -24,6 +24,9 @@ public class CameraDirector : MonoBehaviour
 
     public static CameraDirector Instance { get; private set; }
 
+    /// <summary>While true, Focus calls are ignored (recording shortcuts open many things at once).</summary>
+    public static bool Suppressed { get; set; }
+
     /// <summary>True while the camera is showing something (player controls are locked).</summary>
     public bool IsFocusing { get; private set; }
 
@@ -72,6 +75,9 @@ public class CameraDirector : MonoBehaviour
     /// </summary>
     public void Focus(Vector3 worldPosition, float move, float hold, float zoomIn)
     {
+        if (Suppressed)
+            return;
+
         pending.Enqueue(new Request
         {
             point = worldPosition,

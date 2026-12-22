@@ -711,6 +711,12 @@ public class QuestManager : MonoBehaviour, ISaveable
             ClaimTask(index);
     }
 
+    /// <summary>Recording / test helper (editor only): finishes and claims the current group.</summary>
+    public void DebugFinishCurrentGroup()
+    {
+        TestFinishGroup();
+    }
+
     [ContextMenu("Test / Finish Current Group")]
     private void TestFinishGroup()
     {

@@ -250,6 +250,18 @@ public class UnlockZone : MonoBehaviour, ISaveable
         }
     }
 
+    /// <summary>Recording / test helper: opens this zone at once without paying.</summary>
+    public void ForceUnlock()
+    {
+        if (CurrentState == State.Unlocked)
+            return;
+
+        if (CurrentState == State.Hidden)
+            Reveal(false);
+
+        Unlock();
+    }
+
     private void Unlock()
     {
         if (CurrentState != State.Visible)

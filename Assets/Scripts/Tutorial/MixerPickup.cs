@@ -43,6 +43,13 @@ public class MixerPickup : MonoBehaviour, ISaveable
             Pick();
     }
 
+    /// <summary>Recording / test helper: gives the mixer without walking to it.</summary>
+    public void ForcePick()
+    {
+        if (!IsPicked)
+            Pick();
+    }
+
     private void Pick()
     {
         IsPicked = true;

@@ -9790,6 +9790,51 @@ MonoBehaviour:
   - {r: 0.85, g: 0.45, b: 1, a: 1}
   - {r: 1, g: 1, b: 1, a: 1}
   levelUpSFX: {fileID: 8300000, guid: 2449081615598354d99a929040e23a21, type: 3}
+--- !u!1 &1110750863
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1110750865}
+  - component: {fileID: 1110750864}
+  m_Layer: 0
+  m_Name: RecordingShortcuts
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1110750864
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1110750863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 822de377b6a74f547b9770b9815f48d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecordingShortcuts
+  slowMotionScale: 0.5
+--- !u!4 &1110750865
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1110750863}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1113247841 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5350510377735453615, guid: f91e9be84465f464b9badc30467e50ef, type: 3}
@@ -20040,7 +20085,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1951086895423951216, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -80
+      value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 2136373885167749917, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -20180,7 +20225,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3866565057941548359, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -1700
+      value: -1590
       objectReference: {fileID: 0}
     - target: {fileID: 4029841660529653856, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_SizeDelta.x
@@ -20404,7 +20449,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8943773765251215903, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -1647
+      value: -1537
       objectReference: {fileID: 0}
     - target: {fileID: 8967767225111641375, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_SizeDelta.x
@@ -20817,3 +20862,4 @@ SceneRoots:
   - {fileID: 960730795}
   - {fileID: 188623155}
   - {fileID: 1145451615}
+  - {fileID: 1110750865}
