@@ -5292,13 +5292,14 @@ MonoBehaviour:
   minAttackAnimSpeed: 0.4
   renderers:
   - {fileID: 362718718}
-  handOffset: {x: -0.32, y: 0.04}
+  handOffset: {x: -0.06, y: 0.5}
   holdDistance: 0
   sideSwitchThreshold: 0.15
   maxTiltAngle: 45
   flipWhenPointingLeft: 1
   artTransform: {fileID: 362718717}
   artAngle: 45
+  artOffset: {x: 0.2, y: 0}
   frontSortingOrder: 1
   behindSortingOrder: -1
   maxSpinSpeed: 1440
@@ -16740,6 +16741,22 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3065613241920668230, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -5762318836870998041, guid: 4ecbe2d93df705d4bac45a9ff9afaa6b, type: 3}
+    - target: {fileID: 3065613241920668230, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3065613241920668230, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3065613241920668230, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
+      propertyPath: m_Color.r
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3866565057941548359, guid: 31bc8f1968865f848b298bcd81b1406c, type: 3}
       propertyPath: m_SizeDelta.y
       value: 156
@@ -17326,6 +17343,14 @@ PrefabInstance:
     - target: {fileID: 9032993094998463909, guid: 4af90e02460a66f4281b072577e623bd, type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9051799753919880102, guid: 4af90e02460a66f4281b072577e623bd, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4287425535
+      objectReference: {fileID: 0}
+    - target: {fileID: 9051799753919880102, guid: 4af90e02460a66f4281b072577e623bd, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
