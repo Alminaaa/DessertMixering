@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.5, y: 1.5, z: 1.5}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4115517196496604752}
@@ -82,8 +82,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -9095717837082945937, guid: 207ee8102dd4143d288186ef0be518ee, type: 3}
-  m_Color: {r: 0.8235294, g: 0.5019608, b: 0.30980393, a: 1}
+  m_Sprite: {fileID: 21300000, guid: ee2e1b728dc1b774992dd043d34aed66, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -320,7 +320,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4115517196496604752
 Transform:
   m_ObjectHideFlags: 0
@@ -351,6 +351,7 @@ GameObject:
   - component: {fileID: 4559034682399162709}
   - component: {fileID: 5643466112183777974}
   - component: {fileID: 5654289576246324954}
+  - component: {fileID: 35997032002931875}
   m_Layer: 8
   m_Name: MixerComrade_01
   m_TagString: Untagged
@@ -417,9 +418,14 @@ MonoBehaviour:
   obstacleLayers:
     serializedVersion: 2
     m_Bits: 1
-  lookAhead: 0.6
-  directionSamples: 16
+  navigationGrid: {fileID: 0}
+  obstacleClearance: 0.05
+  repathInterval: 0.5
+  movingTargetThreshold: 0.5
+  stuckTimeout: 1.5
   arrivalDistance: 0.2
+  pathBlocked: 0
+  remainingWaypoints: 0
 --- !u!114 &5643466112183777974
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -432,7 +438,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0551ad7cb6594f4ebb20d2b261ed135, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MixerComrade
+  saveId: 
   data: {fileID: 11400000, guid: 7606ad5668aca134d9396ddf934a3078, type: 2}
+  upgrades: {fileID: 0}
   assignedArea: {fileID: 0}
   areaEntryPoint: {fileID: 0}
   storage: {fileID: 0}
@@ -485,3 +493,51 @@ CircleCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Radius: 0.3
+--- !u!114 &35997032002931875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7884823675410158857}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eab055978ba423449865887c19aad4c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MixerComradeVisual
+  spriteRenderer: {fileID: 5214500374820352495}
+  puding:
+    down:
+    - {fileID: 21300000, guid: e79ef6b5062e6a64eacd4d2accf3d402, type: 3}
+    - {fileID: 21300000, guid: ee2e1b728dc1b774992dd043d34aed66, type: 3}
+    - {fileID: 21300000, guid: 9bce4f7bab0165a418b17d34c4b85db8, type: 3}
+    - {fileID: 21300000, guid: 86097e9dde4142640aec97d7081a0335, type: 3}
+    up:
+    - {fileID: 21300000, guid: 390027f801dfdd843a8f2f2445ab5b45, type: 3}
+    - {fileID: 21300000, guid: dc7652aec9298b84abcbf47dd42276f8, type: 3}
+    - {fileID: 21300000, guid: ed42c0b19f3849249a9eaceabf80349e, type: 3}
+    - {fileID: 21300000, guid: 46eeb0045cec4764f8852f6be077f006, type: 3}
+    right:
+    - {fileID: 21300000, guid: eefd8c3f16b29fe43927132c403c026b, type: 3}
+    - {fileID: 21300000, guid: 70d97d43e5d4c9443b94e35d2ca35a1d, type: 3}
+    - {fileID: 21300000, guid: 7f1df932ced356e419f781808f71c8a2, type: 3}
+    - {fileID: 21300000, guid: 916171eb8ca29114ca59ff9d8443f11b, type: 3}
+  sutlac:
+    down:
+    - {fileID: 21300000, guid: 18c66e0083956ae44b976840c1d1bd50, type: 3}
+    - {fileID: 21300000, guid: 58a8649c93e87cb47ab4ad22a7389346, type: 3}
+    - {fileID: 21300000, guid: 2e5fc0f0c9e95db49919d3983544b8ad, type: 3}
+    - {fileID: 21300000, guid: e7e12a05a7a690448ad3ade0ea1f3694, type: 3}
+    up:
+    - {fileID: 21300000, guid: 25a93b200a4d42e4eb07f52f265a6e92, type: 3}
+    - {fileID: 21300000, guid: 368c9c04657c9454aa91172d5015a83f, type: 3}
+    - {fileID: 21300000, guid: e6c58f33d7cb0f349945dfa64213e5ce, type: 3}
+    - {fileID: 21300000, guid: e943600d2a908a54eb9c252a96e17ab7, type: 3}
+    right:
+    - {fileID: 21300000, guid: 02c53746712f3484eb453e23b72a0ecb, type: 3}
+    - {fileID: 21300000, guid: 15b6618b0cc6f9a4e8c995860680f239, type: 3}
+    - {fileID: 21300000, guid: 6ac07d2a27594344cabca4dd8f8b5821, type: 3}
+    - {fileID: 21300000, guid: e4f13df1015a8ec4790b0e406034ce66, type: 3}
+  walkFramesPerSecond: 8
+  movementThreshold: 0.05
+  idleFrameIndex: 1
