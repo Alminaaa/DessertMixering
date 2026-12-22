@@ -155,7 +155,7 @@ public class CustomerLine : MonoBehaviour
 
             if (customer.WaitWithoutDessert >= maxWaitWithoutDessert)
             {
-                SoundPlayer.Play(angrySFX, 1f, 0.1f);
+                SoundPlayer.PlayAt(angrySFX, customer.transform.position, 1f, 0.1f);
                 SendAway(customer, true);
             }
         }
@@ -202,7 +202,7 @@ public class CustomerLine : MonoBehaviour
         if (flyer == null)
             front.ShowCarried(item);
 
-        SoundPlayer.Play(buySFX, 1f, 0.1f);
+        SoundPlayer.PlayAt(buySFX, front.transform.position, 1f, 0.1f);
 
         CashDesk desk = GetActiveCashDesk();
 

@@ -269,7 +269,8 @@ public class CashDesk : MonoBehaviour
          ? tipBox.GetTipForSale()
          : 0;
 
-        int amount = productPrice + tipAmount;
+        // The tip does not go to the player: it collects in the tip box.
+        int amount = productPrice;
 
         // Real inventory transaction.
         if (amount > 0)
@@ -295,8 +296,25 @@ public class CashDesk : MonoBehaviour
                 0.6f);
         }
 
+        if (tipAmount > 0)
+        {
+            tipBox.AddTip(tipAmount);
+
+            ItemFlyer.Spawn(
+                itemVisualPrefab,
+                moneyItem,
+                customer.transform.position +
+                    Vector3.up * 0.8f,
+                null,
+                tipBox.CoinTarget,
+                flyDuration,
+                0.5f,
+                flyingSortingOrder,
+                0.45f);
+        }
+
         GameStats.Record(StatKeys.Sold, 1, customer.CarriedItem);
-        SoundPlayer.Play(paySFX, 1f, 0.1f);
+        SoundPlayer.PlayAt(paySFX, transform.position, 1f, 0.1f);
 
         queue.Remove(customer);
         waitingArea.Release(customer);

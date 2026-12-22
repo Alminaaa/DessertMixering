@@ -147,7 +147,7 @@ public class Enemy : MonoBehaviour
         panicTimer = data.panicDuration;
         PickPanicDirection();
 
-        SoundPlayer.Play(data.panicSFX, data.panicSFXVolume, 0.1f);
+        SoundPlayer.PlayAt(data.panicSFX, transform.position, data.panicSFXVolume, 0.1f);
         PanicStarted?.Invoke(this);
     }
 

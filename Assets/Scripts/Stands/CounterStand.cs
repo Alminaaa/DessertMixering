@@ -174,8 +174,9 @@ public class CounterStand : MonoBehaviour, ISaveable
             RefreshVisuals();
         }
 
-        SoundPlayer.Play(
+        SoundPlayer.PlayAt(
             dropSFX,
+            transform.position,
             1f,
             0.1f);
 

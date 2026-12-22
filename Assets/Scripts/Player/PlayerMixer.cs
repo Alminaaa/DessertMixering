@@ -58,6 +58,11 @@ public class PlayerMixer : MonoBehaviour
              "The picture is turned by this much, so in the game it points exactly where the player aims.")]
     [SerializeField] private float artAngle = 45f;
 
+    [Tooltip("Where the picture's center sits, measured from the hand: X = along the aim line, " +
+             "Y = to the side. The picture always lies on the aim line, also when turning left. " +
+             "(0, 0) = taken once from the picture's position in the scene.")]
+    [SerializeField] private Vector2 artOffset = Vector2.zero;
+
     [Header("Sorting")]
     [SerializeField] private int frontSortingOrder = 1;
     [SerializeField] private int behindSortingOrder = -1;
@@ -92,6 +97,13 @@ public class PlayerMixer : MonoBehaviour
                     hasAttackParameter = true;
             }
         }
+
+        if (artTransform == null && renderers != null && renderers.Length > 0 && renderers[0] != null)
+            artTransform = renderers[0].transform;
+
+        // Old setups placed the picture diagonally (e.g. 0.52, 0.48). Keep its distance but put it on the aim line.
+        if (artOffset == Vector2.zero && artTransform != null && artTransform != mixer)
+            artOffset = new Vector2(((Vector2)artTransform.localPosition).magnitude, 0f);
 
         if (mixer != null)
             mixer.gameObject.SetActive(false);
@@ -147,8 +159,11 @@ public class PlayerMixer : MonoBehaviour
         if (artTransform == null && renderers != null && renderers.Length > 0 && renderers[0] != null)
             artTransform = renderers[0].transform;
 
-        if (artTransform != null)
+        if (artTransform != null && artTransform != mixer)
+        {
             artTransform.localRotation = Quaternion.Euler(0f, 0f, -artAngle);
+            artTransform.localPosition = new Vector3(artOffset.x, artOffset.y, artTransform.localPosition.z);
+        }
 
         // Pointing left: mirror across the aim line (not the picture), so a tilted drawing stays on the line.
         bool flip = flipWhenPointingLeft && side < 0f;

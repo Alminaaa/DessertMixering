@@ -141,8 +141,9 @@ public class EnemyVisual : MonoBehaviour
             return;
 
         StartFlash(data);
-        VfxSpawner.Spawn(data.hitVFX, transform.position, data.vfxColor, data.vfxScale);
-        SoundPlayer.Play(data.hitSFX, data.hitSFXVolume, 0.1f);
+        Vector3 point = EffectPoint;
+        VfxSpawner.Spawn(data.hitVFX, point, data.vfxColor, data.vfxScale);
+        SoundPlayer.PlayAt(data.hitSFX, point, data.hitSFXVolume, 0.1f);
     }
 
     private void StartFlash(EnemyData data)
@@ -201,7 +202,30 @@ public class EnemyVisual : MonoBehaviour
 
         EnemyData data = enemy.Data;
 
-        VfxSpawner.Spawn(data.deathVFX, transform.position, data.vfxColor, data.vfxScale);
-        SoundPlayer.Play(data.deathSFX, data.deathSFXVolume, 0.05f);
+        Vector3 point = EffectPoint;
+        VfxSpawner.Spawn(data.deathVFX, point, data.vfxColor, data.vfxScale);
+        SoundPlayer.PlayAt(data.deathSFX, point, data.deathSFXVolume, 0.05f);
+    }
+
+    /// <summary>
+    /// Middle of the visible enemy picture. The picture's pivot can be far from the
+    /// drawing (bottom of a big canvas), so effects use the drawn area instead.
+    /// </summary>
+    private Vector3 EffectPoint
+    {
+        get
+        {
+            SpriteRenderer body = GetComponent<SpriteRenderer>();
+
+            if (body != null && body.enabled && body.sprite != null)
+            {
+                // The enemy drawings sit in the middle of their canvas.
+                Bounds b = body.bounds;
+                if (b.size.sqrMagnitude > 0f)
+                    return new Vector3(b.center.x, b.center.y, transform.position.z);
+            }
+
+            return transform.position;
+        }
     }
 }

@@ -93,6 +93,9 @@ public class SaveData
         public string id;
         public int level;
         public int paid;
+
+        /// <summary>Tips waiting in the box to be collected.</summary>
+        public int stored;
     }
 
     [Serializable]

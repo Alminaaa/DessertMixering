@@ -24,6 +24,16 @@ public class TipBox : MonoBehaviour, ISaveable
     [SerializeField] private ParticleSystem upgradeVFX;
     [SerializeField] private Color upgradeVFXColor = Color.white;
 
+    [Header("Collected Tips")]
+    [Tooltip("Most money the box can hold. 0 = no limit.")]
+    [SerializeField, Min(0)] private int maxStoredTips = 0;
+
+    [Tooltip("Where flying tip coins land. Empty = this object.")]
+    [SerializeField] private Transform coinTarget;
+
+    [Tooltip("Optional text above the box that shows the waiting tips.")]
+    [SerializeField] private TMPro.TMP_Text storedLabel;
+
     [Header("Save")]
     [SerializeField] private string saveId = "tip_box_01";
 
@@ -33,6 +43,17 @@ public class TipBox : MonoBehaviour, ISaveable
     public TipBoxData Data => data;
     public ItemData MoneyItem => moneyItem;
     public int TipLevel { get; private set; } = StartLevel;
+
+    /// <summary>Tips waiting in the box.</summary>
+    public int StoredTips { get; private set; }
+
+    /// <summary>World position where flying tip coins land.</summary>
+    public Vector3 CoinTarget => coinTarget != null ? coinTarget.position : transform.position;
+
+    public bool IsFull => maxStoredTips > 0 && StoredTips >= maxStoredTips;
+
+    /// <summary>Stored tips changed (new amount).</summary>
+    public event Action<int> StoredTipsChanged;
     public int TipPaid { get; private set; }
     public bool IsAvailable => isActiveAndEnabled && data != null;
 
@@ -62,6 +83,67 @@ public class TipBox : MonoBehaviour, ISaveable
 
     /// <summary>The tip added to one sale (0 while the tip box is not open).</summary>
     public int GetTipForSale() => IsAvailable ? CurrentTipAmount : 0;
+
+    /// <summary>A sale puts its tip into the box.</summary>
+    public void AddTip(int amount)
+    {
+        if (amount <= 0)
+            return;
+
+        int newAmount = StoredTips + amount;
+
+        if (maxStoredTips > 0)
+            newAmount = Mathf.Min(newAmount, maxStoredTips);
+
+        if (newAmount == StoredTips)
+            return;
+
+        StoredTips = newAmount;
+        OnStoredTipsChanged();
+        SaveManager.MarkDirty();
+    }
+
+    /// <summary>
+    /// Gives all stored tips to the player, times the multiplier (2 after watching an ad).
+    /// Returns the money given.
+    /// </summary>
+    public int CollectTips(int multiplier = 1)
+    {
+        PlayerInventory player = PlayerInventory.Instance;
+
+        if (StoredTips <= 0 || player == null || moneyItem == null)
+            return 0;
+
+        int amount = StoredTips * Mathf.Max(1, multiplier);
+
+        if (!player.TryAdd(moneyItem, amount))
+            return 0;
+
+        StoredTips = 0;
+        OnStoredTipsChanged();
+        SaveManager.MarkDirty();
+        return amount;
+    }
+
+    private void OnStoredTipsChanged()
+    {
+        RefreshStoredLabel();
+        StoredTipsChanged?.Invoke(StoredTips);
+    }
+
+    private void RefreshStoredLabel()
+    {
+        if (storedLabel == null)
+            return;
+
+        storedLabel.gameObject.SetActive(StoredTips > 0);
+        storedLabel.text = StoredTips.ToString();
+    }
+
+    private void OnEnable()
+    {
+        RefreshStoredLabel();
+    }
 
     public void SetUnlockedTipLevelLimit(int limit)
     {
@@ -119,6 +201,8 @@ public class TipBox : MonoBehaviour, ISaveable
     {
         TipLevel = StartLevel;
         TipPaid = 0;
+        StoredTips = 0;
+        RefreshStoredLabel();
     }
 
     public void WriteTo(SaveData saveData)
@@ -129,7 +213,7 @@ public class TipBox : MonoBehaviour, ISaveable
         if (saveData.tipBoxes == null)
             saveData.tipBoxes = new List<SaveData.TipBoxState>();
 
-        saveData.tipBoxes.Add(new SaveData.TipBoxState { id = saveId, level = TipLevel, paid = TipPaid });
+        saveData.tipBoxes.Add(new SaveData.TipBoxState { id = saveId, level = TipLevel, paid = TipPaid, stored = StoredTips });
     }
 
     public void LoadFrom(SaveData saveData)
@@ -151,6 +235,8 @@ public class TipBox : MonoBehaviour, ISaveable
 
             TipLevel = Mathf.Clamp(savedLevel, StartLevel, MaxTipLevel);
             TipPaid = Mathf.Clamp(state.paid, 0, NextUpgradeCost);
+            StoredTips = Mathf.Max(0, state.stored);
+            RefreshStoredLabel();
             break;
         }
     }

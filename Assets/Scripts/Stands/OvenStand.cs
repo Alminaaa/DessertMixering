@@ -156,8 +156,9 @@ public class OvenStand : MonoBehaviour, ISaveable
 
         RefreshStackVisuals();
 
-        SoundPlayer.Play(
+        SoundPlayer.PlayAt(
             bakedSFX,
+            transform.position,
             1f,
             0.05f);
 
@@ -214,8 +215,9 @@ public class OvenStand : MonoBehaviour, ISaveable
             flyingSortingOrder,
             0.6f);
 
-        SoundPlayer.Play(
+        SoundPlayer.PlayAt(
             dropSFX,
+            transform.position,
             1f,
             0.1f);
 
@@ -302,8 +304,9 @@ public class OvenStand : MonoBehaviour, ISaveable
                 flyingSortingOrder,
                 0.6f);
 
-            SoundPlayer.Play(
+            SoundPlayer.PlayAt(
                 dropSFX,
+                transform.position,
                 1f,
                 0.1f);
 
@@ -336,8 +339,9 @@ public class OvenStand : MonoBehaviour, ISaveable
                 flyingSortingOrder,
                 0.6f);
 
-            SoundPlayer.Play(
+            SoundPlayer.PlayAt(
                 pickupSFX,
+                transform.position,
                 1f,
                 0.1f);
 
