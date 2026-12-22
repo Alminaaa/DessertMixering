@@ -2,14 +2,15 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-/// <summary>Shared raw dessert storage for player and future comrades.</summary>
+/// <summary>Shared raw dessert storage: comrades deposit, the player collects.</summary>
 public class ComradeStorage : MonoBehaviour, ISaveable
 {
     [Header("Storage")]
     [SerializeField, Min(1)] private int capacity = 100;
     [SerializeField] private List<ItemData> acceptedItems = new List<ItemData>();
     [SerializeField] private Transform accessPoint;
-    [Header("Optional Player Deposit")]
+    [Header("Player Pickup")]
+    [Tooltip("Existing interaction zone. Standing here now collects stored items instead of depositing player items.")]
     [SerializeField] private InteractionZone depositZone;
     [SerializeField, Min(0.02f)] private float transferInterval = 0.15f;
     [Header("Optional UI")]
@@ -55,23 +56,50 @@ public class ComradeStorage : MonoBehaviour, ISaveable
 
     private void Update()
     {
-        if (!IsAvailable || depositZone == null || !depositZone.IsPlayerInside)
+        if (!IsAvailable || depositZone == null ||
+            !depositZone.isActiveAndEnabled || !depositZone.IsPlayerInside)
         {
             transferTimer = 0f;
             return;
         }
+
+        if (Time.timeScale <= 0f) return;
+
         transferTimer -= Time.deltaTime;
-        if (transferTimer > 0f || FreeSpace == 0) return;
+        if (transferTimer > 0f) return;
+
         PlayerInventory player = depositZone.Player;
-        if (player == null) return;
-        foreach (ItemData item in acceptedItems)
+        if (player == null || player.FreeSpace <= 0 || UsedSpace <= 0)
+            return;
+
+        // Choose an item before changing the dictionary.
+        ItemData itemToCollect = null;
+        foreach (var pair in Inventory.Items)
         {
-            if (!Accepts(item) || !player.Has(item)) continue;
-            if (!player.TryRemove(item, 1)) continue;
-            if (Deposit(item, 1) == 0) player.TryAdd(item, 1);
-            transferTimer = transferInterval;
+            if (pair.Key == null || pair.Value <= 0 ||
+                !player.CanAdd(pair.Key, 1))
+                continue;
+
+            itemToCollect = pair.Key;
             break;
         }
+
+        if (itemToCollect == null) return;
+
+        // Remove first, then add to the player. Restore on failure,
+        // including stock restored from a save above the storage capacity.
+        int amount = Inventory.Remove(itemToCollect, 1);
+        if (amount <= 0) return;
+
+        if (!player.TryAdd(itemToCollect, amount))
+        {
+            Inventory.Restore(itemToCollect, amount);
+            transferTimer = transferInterval;
+            return;
+        }
+
+        Changed();
+        transferTimer = transferInterval;
     }
 
     private void Changed()
